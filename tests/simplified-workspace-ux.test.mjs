@@ -19,12 +19,12 @@ const tutorialSource = readFileSync('lib/guided-tutorial.ts', 'utf8');
 
 const esc = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
-let GuideClient, FirstProjectIntro;
+let GuideClient, FirstProjectIntro, ProjectsHome, InvitedCreatorIntro;
 before(async () => {
   const directory = mkdtempSync(join(process.cwd(), 'work/simplified-ux-test-'));
   await build({
     stdin: {
-      contents: "export {GuideClient} from './app/guide/guide-client';export {FirstProjectIntro} from './components/projects/FirstProjectIntro';",
+      contents: "export {GuideClient} from './app/guide/guide-client';export {FirstProjectIntro} from './components/projects/FirstProjectIntro';export {ProjectsHome} from './components/projects/ProjectsHome';export {InvitedCreatorIntro} from './components/projects/InvitedCreatorIntro';",
       resolveDir: process.cwd(),
       loader: 'tsx',
     },
@@ -36,7 +36,7 @@ before(async () => {
     packages: 'external',
     loader: { '.css': 'empty' },
   });
-  ({ GuideClient, FirstProjectIntro } = await import(pathToFileURL(join(directory, 'ui.mjs'))));
+  ({ GuideClient, FirstProjectIntro, ProjectsHome, InvitedCreatorIntro } = await import(pathToFileURL(join(directory, 'ui.mjs'))));
 });
 
 test('sidebar collapses to 6 primary views plus a More tools disclosure with All projects and Project settings in prepared HTML', () => {
@@ -315,4 +315,65 @@ test('FTUE presents clear value proposition while preserving all 14 funnel check
   ]) {
     assert.match(tutorialSource, new RegExp(`'${checkpoint}'`), `Missing preserved funnel checkpoint: ${checkpoint}`);
   }
+});
+
+test('Quick tour auto-triggers only for invited teammates and guides them toward All projects when ready', () => {
+  for (const src of [app, preparedApp]) {
+    assert.match(src, /if\(isLiveTeammate\(\)&&joinWelcome&&ui\.view==='overview'&&\$\('#dialogBackdrop'\)\.hidden\)tour\.offer\(\);/);
+    assert.doesNotMatch(src, /if\(\(!window\.GatherMode\|\|window\.GatherMode\.demo\)&&ui\.view==='overview'&&\$\('#dialogBackdrop'\)\.hidden\)tour\.offer\(\);/);
+  }
+  const planningUi = readFileSync('legacy/planning-ui.js', 'utf8');
+  assert.match(planningUi, /You’ve been invited to this shared event workspace/);
+  assert.match(planningUi, /Open All projects in the top-left anytime/);
+
+  // Inline status select keeps a single native dropdown indicator without a duplicate background-image caret
+  const css = readFileSync('legacy/lovable-ui.css', 'utf8');
+  const statusSelectBlock = css.match(/\.status-select \{[^}]*\}/)?.[0] || '';
+  assert.ok(statusSelectBlock, 'Expected .status-select CSS block');
+  assert.doesNotMatch(statusSelectBlock, /background-image/);
+});
+
+test('Invited teammate visiting All projects gets a simplified 2-step Creator FTUE wired into real tutorial analytics', () => {
+  const invitedProjects = [{ id: 'p_invited', name: 'Community Gala', openTaskCount: 4, isOwner: false }];
+  const shown = renderToStaticMarkup(createElement(ProjectsHome, {
+    projects: invitedProjects,
+    onCreate() {},
+    onOpen() {},
+    guideHref: '/guide',
+    showInvitedCreatorFtue: true,
+    onStartInvitedCreatorFtue() {},
+    onDismissInvitedCreatorFtue() {},
+  }));
+  assert.match(shown, /class="invited-creator-intro"/);
+  assert.match(shown, /Make your own project and invite your team/);
+  assert.match(shown, /Create your own project[\s\S]*Add tasks &amp; invite your team/);
+  assert.match(shown, /Create my own project/);
+  assert.match(shown, /Not now/);
+  assert.match(shown, /Community Gala/);
+
+  // Suppressed when not eligible, when resuming an active guide, when projects list is empty, or when creation is disabled
+  for (const props of [
+    { showInvitedCreatorFtue: false },
+    { showInvitedCreatorFtue: true, resumeGuide: { next: 'project_created', projectId: null } },
+    { showInvitedCreatorFtue: true, projects: [] },
+    { showInvitedCreatorFtue: true, canCreate: false },
+  ]) {
+    const html = renderToStaticMarkup(createElement(ProjectsHome, {
+      projects: invitedProjects,
+      onCreate() {},
+      onOpen() {},
+      guideHref: '/guide',
+      ...props,
+    }));
+    assert.doesNotMatch(html, /class="invited-creator-intro"/);
+  }
+
+  // Server computes ownership & eligibility without DB migrations and client feeds real funnel checkpoints
+  const projectsRoute = readFileSync('app/api/projects/route.ts', 'utf8');
+  assert.match(projectsRoute, /projects\.every\(project => !project\.isOwner\)/);
+  assert.match(projectsRoute, /invitedCreatorFtueScope: notificationScope\(user\.userId, 'invited-creator-ftue'\)/);
+  const projectsClient = readFileSync('app/projects-client.tsx', 'utf8');
+  assert.match(projectsClient, /observeTutorial\('started'\)/);
+  assert.match(projectsClient, /observeTutorial\('create_project_clicked'\)/);
+  assert.match(projectsClient, /window\.location\.assign\('\/setup\?guide=1'\)/);
 });

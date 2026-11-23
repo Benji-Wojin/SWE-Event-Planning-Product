@@ -9,6 +9,7 @@ import {
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Invitations } from './Invitations';
 import { FirstProjectIntro } from './FirstProjectIntro';
+import { InvitedCreatorIntro } from './InvitedCreatorIntro';
 import { TUTORIAL_GUIDE_STEPS, type TutorialResume } from '@/lib/guided-tutorial';
 
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -21,6 +22,7 @@ export type GatherProject = {
   eventDate?: string;
   location?: string;
   openTaskCount: number;
+  isOwner?: boolean;
 };
 
 type ProjectsHomeProps = {
@@ -35,6 +37,11 @@ type ProjectsHomeProps = {
   canUseDemo?: boolean;
   guideHref?: string;
   resumeGuide?: TutorialResume | null;
+  showInvitedCreatorFtue?: boolean;
+  onStartInvitedCreatorFtue?: () => void;
+  onDismissInvitedCreatorFtue?: () => void;
+  invitedCreatorFtueBusy?: boolean;
+  invitedCreatorFtueError?: string;
 };
 
 export function ProjectsHome({
@@ -49,6 +56,11 @@ export function ProjectsHome({
   canUseDemo = false,
   guideHref,
   resumeGuide,
+  showInvitedCreatorFtue = false,
+  onStartInvitedCreatorFtue,
+  onDismissInvitedCreatorFtue,
+  invitedCreatorFtueBusy = false,
+  invitedCreatorFtueError = '',
 }: ProjectsHomeProps) {
   return (
     <div className="projects-home">
@@ -100,6 +112,15 @@ export function ProjectsHome({
 
             {isLoading ? <ProjectsLoadingState /> : null}
             {!isLoading && !error && resumeGuide ? <ResumeGuideCard resume={resumeGuide} projects={projects} /> : null}
+            {!isLoading && !error && !resumeGuide && showInvitedCreatorFtue && canCreate && projects.length > 0 ? (
+              <InvitedCreatorIntro
+                onStart={onStartInvitedCreatorFtue ?? onCreate}
+                onDismiss={onDismissInvitedCreatorFtue}
+                guideHref={guideHref}
+                busy={invitedCreatorFtueBusy}
+                error={invitedCreatorFtueError}
+              />
+            ) : null}
             {!isLoading && !error && <Invitations />}
             {!isLoading && error ? <ProjectsErrorState message={error} {...(onRetry ? { onRetry } : {})} /> : null}
             {!isLoading && !error && projects.length === 0 ? (

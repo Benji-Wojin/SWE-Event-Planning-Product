@@ -7,7 +7,7 @@ import '../legacy/schedule-ui.js';
 const source=readFileSync('legacy/app.js','utf8');
 const part=(start,end)=>source.slice(source.indexOf(start),source.indexOf(end,source.indexOf(start)));
 const notice=part('  function taskLinkNotice()', '  function tasksView(s)');
-const bootstrap=part('  ui.scheduleDate=navigation.initialScheduleDate();', "  if((!window.GatherMode||window.GatherMode.demo)&&ui.view");
+const bootstrap=part('  ui.scheduleDate=navigation.initialScheduleDate();', "  if(isLiveTeammate()&&joinWelcome&&ui.view");
 const handoffLink=part('  function openTaskHandoffLink(', '  function openScheduleReconfirmation(');
 const receiptReturn=part('  function setPlanReceiptReturn(', '  function openTaskHandoffLink(');
 const ownerChoices=part('  const options =', '  const statusOptions =');

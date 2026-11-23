@@ -12,14 +12,17 @@ export async function projectScope(user: User, request?: Request | string) {
   return (await projectUser(user,request)).projectId;
 }
 export async function listProjects(user: User) {
-  const rows = await env.DB.prepare(`SELECT w.id,w.data FROM workspaces w LEFT JOIN projects p ON p.id=w.id
+  const rows = await env.DB.prepare(`SELECT w.id,w.data,
+    CASE WHEN p.owner_id=? OR (w.id='main' AND EXISTS (SELECT 1 FROM members WHERE user_id=? AND actor_id='jack' AND role='admin')) THEN 1 ELSE 0 END AS is_owner
+    FROM workspaces w LEFT JOIN projects p ON p.id=w.id
     WHERE (w.id='main' AND EXISTS (SELECT 1 FROM members WHERE user_id=? AND actor_id='jack' AND role='admin')) OR p.owner_id=?
     OR EXISTS (SELECT 1 FROM project_members m WHERE m.project_id=w.id AND m.user_id=? AND m.revoked_at='')
-    ORDER BY p.created_at DESC,w.id`).bind(user.userId,user.userId,user.userId).all<any>();
+    ORDER BY p.created_at DESC,w.id`).bind(user.userId,user.userId,user.userId,user.userId,user.userId).all<any>();
   return rows.results.map(row => {
     const state = JSON.parse(row.data);
     return { id: row.id, name: state.event.name || 'Untitled project', date: state.event.date || '', location: state.event.location || '',
-      openTaskCount: state.tasks.filter((task: any) => task.status !== 'done' && !task.archivedAt).length };
+      openTaskCount: state.tasks.filter((task: any) => task.status !== 'done' && !task.archivedAt).length,
+      isOwner: Number(row.is_owner) === 1 };
   });
 }
 export async function createProject(user: User, input: any) {

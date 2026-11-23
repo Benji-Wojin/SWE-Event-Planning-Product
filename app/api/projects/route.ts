@@ -15,7 +15,20 @@ export async function GET() {
     const resumeGuide = progress ? tutorialResume({
       projectId: progress.projectId, reached: progress.events.map(event => event.checkpoint),
     }, projects.map(project => project.id)) : null;
-    return json({ projects, canCreateProjects: true, canUseDemo: user.role === 'admin', resumeGuide });
+    const invitedCreatorFtue = Boolean(
+      progress &&
+      projects.length > 0 &&
+      projects.every(project => !project.isOwner) &&
+      !progress.events.some(event => event.checkpoint === 'started' || event.checkpoint === 'project_created'),
+    );
+    return json({
+      projects,
+      canCreateProjects: true,
+      canUseDemo: user.role === 'admin',
+      resumeGuide,
+      invitedCreatorFtue,
+      ...(invitedCreatorFtue ? { invitedCreatorFtueScope: notificationScope(user.userId, 'invited-creator-ftue') } : {}),
+    });
   });
 }
 export async function POST(request: Request) {

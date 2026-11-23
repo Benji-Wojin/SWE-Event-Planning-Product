@@ -106,15 +106,18 @@
   }
   function createTour({navigate,isOrganizer,storageKey}) {
     let box,step=0,previousFocus,resizeObserver;
-    const steps=()=>[
-      {view:'overview',target:'#overviewHeader .overview-head, #overviewHeader .page-heading',title:'Welcome to Weft. Bring the plan together.',copy:'Replace scattered chats and spreadsheets with one shared home for your event: live progress, quick task entry, owners, dates, and event-day plans. Skip or reopen Quick tour any time from More.'},
-      {view:'tasks',target:'#tasksQuickTaskForm, #taskSearch',title:'Add and update work quickly',copy:'Drop in new tasks from the quick-add bar, update statuses inline right in the table, or search and filter by My tasks, Unassigned, and Needs attention.'},
-      {view:'tasks',target:'.task-view-switch',title:'See how work connects',copy:'Open Link map. Solid arrows are required prerequisites; dashed links are related work that can run in parallel. Click any task to inspect why it’s linked.'},
-      {view:'timeline',target:'.page-heading',title:'From getting ready to the day itself',copy:'Timeline keeps preparation deadlines separate from your event-day schedule using the same tasks—not a second checklist. Clock time alone never marks work complete.'},
-      {view:'info',target:'#eventInfo',title:'Keep guests, files, and budget together',copy:'Event info holds your shared guest list and files—guest attendance is recorded manually and no RSVP messages are sent. Budget tracks estimates, commitments, and recorded payments separately (organizer-only edits).'},
-      {view:'team',target:'#navMore, .page-heading',title:'Coordinate your team and extra tools',copy:'Invite teammates from People so every task has a clear owner. Secondary tools—Private details (organizer-only vault), Team updates, Wrap up, Email briefing, and Project settings—stay tucked neatly under More tools in the sidebar.'},
-      ...(isOrganizer()?[{view:'overview',target:'#thoughtPartner',title:'Suggestions here. Ask Weft is coming soon.',copy:'Enable optional automatic suggestions in this sidebar. Add or dismiss them; nothing is added automatically. Ask Weft will return when it is ready. Rule-based checks are labeled separately.'}]:[]),
-    ];
+    const steps=()=>{
+      const organizer=isOrganizer();
+      return [
+        {view:'overview',target:'#overviewHeader .overview-head, #overviewHeader .page-heading',title:'Welcome to Weft. Bring the plan together.',copy:organizer?'Replace scattered chats and spreadsheets with one shared home for your event: live progress, quick task entry, owners, dates, and event-day plans. Skip or reopen Quick tour any time from More.':'You’ve been invited to this shared event workspace. Overview highlights your next steps, open blockers, and live progress. Skip or reopen Quick tour any time from More.'},
+        {view:'tasks',target:'#tasksQuickTaskForm, #taskSearch',title:organizer?'Add and update work quickly':'Find and update your tasks',copy:organizer?'Drop in new tasks from the quick-add bar, update statuses inline right in the table, or search and filter by My tasks, Unassigned, and Needs attention.':'Check My tasks for work assigned to you, claim unassigned tasks you can take on, or open any task to report progress and ask for help.'},
+        {view:'tasks',target:'.task-view-switch',title:'See how work connects',copy:'Open Link map. Solid arrows are required prerequisites; dashed links are related work that can run in parallel. Click any task to inspect why it’s linked.'},
+        {view:'timeline',target:'.page-heading',title:'From getting ready to the day itself',copy:'Timeline keeps preparation deadlines separate from your event-day schedule using the same tasks—not a second checklist. Clock time alone never marks work complete.'},
+        {view:'info',target:'#eventInfo',title:'Keep guests, files, and budget together',copy:'Event info holds your shared guest list and files—guest attendance is recorded manually and no RSVP messages are sent. Budget tracks estimates, commitments, and recorded payments separately (organizer-only edits).'},
+        {view:'team',target:'#navMore, .page-heading',title:organizer?'Coordinate your team and extra tools':'Your team, extra tools, and your own projects',copy:organizer?'Invite teammates from People so every task has a clear owner. Secondary tools—Private details (organizer-only vault), Team updates, Wrap up, Email briefing, and Project settings—stay tucked neatly under More tools in the sidebar.':'See who’s planning with you in People, and find Team updates or Wrap up under More tools. Ready to run your own event? Open All projects in the top-left anytime.'},
+        ...(organizer?[{view:'overview',target:'#thoughtPartner',title:'Suggestions here. Ask Weft is coming soon.',copy:'Enable optional automatic suggestions in this sidebar. Add or dismiss them; nothing is added automatically. Ask Weft will return when it is ready. Rule-based checks are labeled separately.'}]:[]),
+      ];
+    };
     const remember=()=>{try{localStorage.setItem(storageKey,'seen');}catch{}};
     const currentTarget=()=>[...document.querySelectorAll(steps()[step].target)].find(target=>!target.closest('[hidden],[inert]')&&target.getBoundingClientRect().width>0);
     function position() {

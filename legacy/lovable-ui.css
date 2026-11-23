@@ -925,20 +925,10 @@ button.task-title:hover { color: var(--green); }
   border: 1px solid transparent;
 }
 .status-select {
-  appearance: none;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  padding-right: 24px;
+  padding: 2px 8px;
   cursor: pointer;
   max-width: 100%;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%23667085' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-position: right 7px center;
-  background-size: 12px 12px;
-  background-repeat: no-repeat;
   transition: border-color 130ms ease, filter 130ms ease;
-}
-:root[data-theme="dark"] .status-select {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%2394a3b8' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 .status-select:hover { filter: brightness(0.97); }
 :root[data-theme="dark"] .status-select:hover { filter: brightness(1.1); }
@@ -1440,7 +1430,7 @@ button.task-title:hover { color: var(--green); }
   .task-table .task-cell-details .icon-button { width: 100%; min-height: 40px; border: 1px solid var(--line); gap: 7px; }
   .task-table .task-card-open { font-size: .8125rem; font-weight: 500; }
   .task-table .task-note-preview { max-width: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
-  .status-select { min-height: 40px; font-size: .8125rem; padding: 6px 26px 6px 10px; }
+  .status-select { min-height: 40px; font-size: .8125rem; padding: 6px 10px; }
   .quick-add-form input { font-size: 1rem; }
 }
 

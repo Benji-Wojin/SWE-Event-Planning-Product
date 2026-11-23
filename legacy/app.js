@@ -6148,5 +6148,5 @@
         taskDialog(initialTask,'',false,true);
     }
   }
-  if((!window.GatherMode||window.GatherMode.demo)&&ui.view==='overview'&&$('#dialogBackdrop').hidden)tour.offer();
+  if(isLiveTeammate()&&joinWelcome&&ui.view==='overview'&&$('#dialogBackdrop').hidden)tour.offer();
 })();
