@@ -3,15 +3,15 @@ import { Button, buttonVariants } from '@/components/ui/button';
 const firstSteps = [
   {
     title: 'Create your project',
-    copy: 'Give your event a name. The date, location and other details can come later.',
+    copy: 'Name your event and set optional dates or location—everything starts private until you invite your team.',
   },
   {
     title: 'Add your first task',
-    copy: 'Pick one thing that needs doing and give it an owner. Start from scratch or use a starter checklist.',
+    copy: 'Add tasks with one-line quick add or starter checklists, assign owners, and map dependencies in Link map.',
   },
   {
     title: 'Explore and invite a teammate',
-    copy: 'Look around Budget and Event info. When you’re ready, invite someone using the email they sign in with.',
+    copy: 'Track estimates in Budget, keep guest lists and files in Event info, and invite teammates when you’re ready.',
   },
 ];
 
@@ -22,15 +22,14 @@ export function FirstProjectIntro({ onCreate, guideHref }: { onCreate: () => voi
       aria-labelledby="first-project-title"
     >
       <div className="first-project-heading">
-        <span className="first-project-kicker">WELCOME TO WEFT</span>
+        <span className="first-project-kicker">Why teams plan in Weft</span>
         <h2 id="first-project-title">
-          Your idea. Your people.
-          <br />
-          One place to bring it together.
+          Replace scattered chats and spreadsheets with one shared event plan.
         </h2>
         <p>
-          Weft is the shared plan behind your event—from the first to-do to the
-          day everyone arrives. Here’s a good way to begin.
+          Weft keeps tasks, owners, dependencies, your event-day schedule,
+          manual budget, and guest details in one workspace—so everyone knows
+          what’s next without constant chasing.
         </p>
       </div>
       <ol className="first-project-steps">

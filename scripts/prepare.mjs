@@ -40,7 +40,15 @@ html = html.replace(
   '<div class="workspace-tools" id="workspaceTools">',
   '<div class="workspace-tools" id="workspaceTools"><a class="btn btn-secondary btn-small" href="/feedback" target="_top">Feedback</a><a class="btn btn-secondary btn-small" href="/demo" target="_top">4-person demo</a><a class="btn btn-secondary btn-small" href="/account" target="_top">Account</a>',
 );
-html = html.replace('<div class="nav-label">Review</div>', '<a class="nav-item project-setup-link" href="/setup" target="_top"><span class="nav-icon" data-icon="calendar"></span>Project settings</a><a class="nav-item" href="/" target="_top"><span class="nav-icon" data-icon="arrow"></span>All projects</a><div class="nav-label">Review</div>');
+html = html
+  .replace(
+    '<button type="button" class="btn btn-secondary btn-small sidebar-close"',
+    '<a class="sidebar-all-projects" href="/" target="_top">All projects</a><button type="button" class="btn btn-secondary btn-small sidebar-close"',
+  )
+  .replace(
+    '</nav>\n      </details>',
+    '  <a class="nav-item project-setup-link" href="/setup" target="_top"><span class="nav-icon" data-icon="calendar"></span>Project settings</a>\n        </nav>\n      </details>',
+  );
 html = html.replace(
   'Browser storage is unavailable. Changes will last for this visit only. You can export a backup from Local demo.',
   'Connection interrupted. Your last saved plan is still on the server. Reload to reconnect.',

@@ -471,7 +471,7 @@
     ui.pendingSave=true;
     root.dataset.saving='true';root.setAttribute('aria-busy','true');
     const controls=$$('button,input,select,textarea',root).map(el=>[el,el.disabled]);
-    if(root.matches('button'))controls.push([root,root.disabled]);
+    if(root.matches('button,select'))controls.push([root,root.disabled]);
     controls.forEach(([el])=>el.disabled=true);
     const label=submitter?.innerHTML;
     if(submitter)submitter.textContent='Saving…';
@@ -567,6 +567,7 @@
   const toast = message => {const el=$('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),3200);};
   const pageHeading = (eyebrow,title,subtitle,actions='') => `<div class="page-heading"><div>${eyebrow?`<div class="eyebrow">${eyebrow}</div>`:''}<h1>${title}</h1>${subtitle?`<p>${subtitle}</p>`:''}</div><div class="header-actions">${actions}</div></div>`;
   const addButton = (id='') => canCreateTasks()?`<button class="btn btn-primary" data-action="add-task"${id?` id="${h(id)}"`:''}>${icon('plus')} Add task</button>`:'';
+  const quickAddBar = (formId) => canCreateTasks()&&!window.GatherAccessLost?`<form class="quick-add-form" id="${h(formId)}" data-quick-add><span class="quick-add-icon" aria-hidden="true">${icon('plus')}</span><input name="title" type="text" required maxlength="180" autocomplete="off" placeholder="Quick add a task and press Enter…" aria-label="Quick add task"><button type="submit" class="btn btn-secondary btn-small">Add</button></form>`:'';
   const sourceButton = task => {const group=GatherInbox.conversations(store.getState()).find(g=>g.taskId===task.id);return group?`<button class="text-button" data-action="task-conversation" data-id="${h(task.id)}">${icon('mail')} Email briefing (${group.messages.length})</button>`:'';};
   const completionNeedsReview = task => task.status!=='done'&&(task.requiresVerification||dependencyInfo(task).open.length>0);
   const taskListStatus = task => task.requiresVerification&&task.reportedAt&&!task.verifiedAt?'awaiting-verification':task.status;
@@ -596,11 +597,18 @@
       ownerAction=attentionOwnerAction(task,s,organizer,roster);
     }
     const reply=ui.tab==='mine'&&task.owner===ui.actor&&recovery.recoveryReply(task,false);
+    const inlineStatusChoices=[['todo','To do'],['progress','In progress'],['blocked','Blocked'],['done','Done']].filter(([value])=>value!=='done'||!completionNeedsReview(task)||task.status==='done');
+    const canInlineStatus=organizer&&!window.GatherAccessLost&&!task.archivedAt&&status!=='awaiting-verification';
+    const statusControl=status==='awaiting-verification'
+      ?'<span class="status-badge status-blocked">'+taskListVerificationLabel+'</span>'
+      :canInlineStatus
+        ?`<select class="status-select status-${h(status)}" data-inline-status="${id}" data-prev-status="${h(status)}" aria-label="Status for ${title}">${inlineStatusChoices.map(([value,label])=>`<option value="${value}"${value===status?' selected':''}>${label}</option>`).join('')}</select>`
+        :statusBadge(status);
     return `<tr role="row"${task.id===guideTaskId?' class="guide-first-task-row"':''}>
       <td role="cell" class="task-cell-completion" headers="tasks-completion"><button type="button" class="${inspect?'icon-button task-inspect-button':done?'check-button checked':'check-button'}" data-action="${inspect?'task':'toggle-task'}" data-id="${id}" data-task-focus="${inspect?'inspect':done?'reopen':'complete'}" aria-label="${organizer?(done?'Reopen':inspect?'Review':'Complete'):'View'} ${title}">${inspect?icon('search'):done?icon('done'):''}</button></td>
       <td role="cell" class="task-cell-name" headers="tasks-name"><button type="button" class="task-name-button" data-action="task" data-id="${id}" data-task-focus="name">${title}</button><div class="category-label">${h(task.category)}${task.sourceMessageId?' · From email':''}</div>${done?`<div class="completion-note">${h(completionText(task))} · ${h(timeLabel(task.completedAt))}</div>`:''}</td>
       <td role="cell" class="task-cell-owner" headers="tasks-owner">${mobileLabel('Owner')}${ownerAction?`<button type="button" class="btn btn-secondary btn-small" data-action="review-attention-owner" data-id="${id}" data-task-focus="owner" aria-label="${ownerAction} for ${title}">${ownerAction}</button>`:!pendingRequest&&canClaimTask(task)?`<button type="button" class="btn btn-secondary btn-small" data-action="claim" data-id="${id}" data-task-focus="owner">Claim task</button>`:`<button type="button" class="btn-ghost table-owner" data-action="task" data-id="${id}" data-task-focus="owner" aria-label="Owner: ${h(ownerLabel)} · Open task: ${title}">${person(task.owner,true)}</button>`}<div class="commitment-note">${h(ownerAction==='Reassign owner'?'Owner unavailable':commitment(task))}</div></td>
-      <td role="cell" class="task-cell-status" headers="tasks-status">${mobileLabel('Status')}${status==='awaiting-verification'?'<span class="status-badge status-blocked">'+taskListVerificationLabel+'</span>':statusBadge(status)}${(task.dependencies||[]).length?`<button type="button" class="task-link-summary" data-action="map-focus" data-id="${id}" data-task-focus="links">${h(GatherPlanningUI.readiness(task,store.getState().tasks).label)}${(task.dependencies||[]).some(l=>l.kind==='related')?' · related work':''}</button>`:''}</td>
+      <td role="cell" class="task-cell-status" headers="tasks-status">${mobileLabel('Status')}${statusControl}${(task.dependencies||[]).length?`<button type="button" class="task-link-summary" data-action="map-focus" data-id="${id}" data-task-focus="links">${h(GatherPlanningUI.readiness(task,store.getState().tasks).label)}${(task.dependencies||[]).some(l=>l.kind==='related')?' · related work':''}</button>`:''}</td>
       <td role="cell" class="task-cell-due" headers="tasks-due">${mobileLabel('Due')}${due(task)}</td>
       <td role="cell" class="task-cell-update" headers="tasks-update">${mobileLabel('Latest update')}<div class="task-meta">${h(updateAttribution(update))}</div><div class="task-note-preview" title="${h(update.text)}">${h(update.text || 'No progress note yet')}</div></td>
       <td role="cell" class="task-cell-details" headers="tasks-details"><button type="button" class="${decision||reply?'btn btn-secondary btn-small':'icon-button'}" data-action="task" data-id="${id}" data-task-focus="details"${reply?' data-open-recovery-reply':pendingRequest&&organizer?' data-open-recovery':''} aria-label="${reply?'Review organizer response for':decision?'Review plan for':'Open task:'} ${title}">${reply?'Review organizer response':decision?'Review plan':icon('arrow')+'<span class="task-card-open" aria-hidden="true">Open task</span>'}</button></td></tr>`;
@@ -646,7 +654,7 @@
     if(s.event.location)dateBits.push(s.event.location);
     if(days!==null&&s.event.date>=today)dateBits.push(`${days} ${days===1?'day':'days'} away`);
     const heroMeta=dateBits.length?dateBits.join(' · '):'Event date not set';
-    const overviewTop=taskCount?`<header class="overview-head">
+    const overviewTop=taskCount?`<header class="page-heading overview-head">
         <div class="overview-head-copy">
           <h1>${h(s.event.name||'Overview')}</h1>
           <p class="overview-head-meta">${h(heroMeta)}</p>
@@ -663,21 +671,35 @@
         <button class="stat-card${needs.length?' is-amber':''}" data-action="task-filter" data-filter="attention"><span class="stat-label">Needs attention</span><strong class="stat-number">${needs.length}</strong><span class="stat-note">${needs.length?'Review open blockers':'All clear'}</span>${needs.length?'<span class="stat-dot is-amber" aria-hidden="true"></span>':''}</button>
         <button class="stat-card${emails.length?' is-coral':''}" data-view="inbox"><span class="stat-label">Email to review</span><strong class="stat-number">${emails.length}</strong><span class="stat-note">${emails.length?'Waiting for review':'Inbox caught up'}</span>${emails.length?'<span class="stat-dot is-coral" aria-hidden="true"></span>':''}</button>
         <button class="stat-card" data-view="team"><span class="stat-label">People</span><strong class="stat-number">${s.members.length}</strong><span class="stat-note">${s.members.length===1?'Team member':'Team members'}</span></button>
-      </section>`:pageHeading('', 'Overview', days===null?'Event date not set':`${dayLabel(s.event.date)}${s.event.date>=today?` · ${days} ${days===1?'day':'days'} until event`:''}`,`<button class="btn btn-secondary" data-action="digest">Summary</button>`);
+      </section>
+      ${typeof quickAddBar==='function'?quickAddBar('overviewQuickTaskForm'):''}`:pageHeading('', 'Overview', days===null?'Event date not set':`${dayLabel(s.event.date)}${s.event.date>=today?` · ${days} ${days===1?'day':'days'} until event`:''}`,`<button class="btn btn-secondary" data-action="digest">Summary</button>`);
+    const nextUpHtml=taskCount?recovery.nextUpPanel(s,{overview:true}):'';
+    const visibleNextUpHtml=nextUpHtml
+      .replace(/<section[^>]*aria-labelledby="requestHandoffRepliesHeading"[\s\S]*?<\/section>/g,'')
+      .replace(/<details\b(?![^>]*\bopen\b)[\s\S]*?<\/details>/g,'');
+    const nextUpIds=new Set([...visibleNextUpHtml.matchAll(/data-id="([^"]+)"/g)].map(m=>m[1]));
+    const keepOrganizerReview=task=>isOrganizer()&&(taskListStatus(task)==='awaiting-verification'||(typeof GatherPriorities!=='undefined'&&!!GatherPriorities.pendingRequest(task))||(typeof attentionOwnerAction==='function'&&!!attentionOwnerAction(task,s,true,roster)));
+    const distinctNeeds=needs.filter(task=>!nextUpIds.has(h(task.id))||keepOrganizerReview(task));
+    const hiddenInNextUp=needs.length-distinctNeeds.length;
+    const attentionBody=distinctNeeds.length
+      ?distinctNeeds.slice(0,4).map(task=>attentionItemMarkup(task,s,roster)).join('')+(hiddenInNextUp?`<p class="attention-dedup-note">+ ${hiddenInNextUp} ${hiddenInNextUp===1?'item':'items'} already listed in Your next steps above.</p>`:'')
+      :needs.length
+        ?`<p class="attention-dedup-note">All ${needs.length} ${needs.length===1?'item needing':'items needing'} attention ${needs.length===1?'is':'are'} already in Your next steps above.</p>`
+        :empty('No tasks need attention.','');
     return '<div id="overviewHeader">'+overviewTop+setupNote+(showGuideTask?guideTaskPanel(s,true):'')+(taskCount?'':firstPlan+firstPlanLinks)+'</div>'+`
       <div class="workspace-grid"><div class="stack" id="overviewMain"${taskCount?'':' hidden'}>
         ${taskCount?`
         ${isOrganizer()?recovery.organizerReviewPanel(s,{expanded:ui.organizerReviewsExpanded}):''}
-        ${recovery.nextUpPanel(s,{overview:true})}
+        ${nextUpHtml}
         ${linkedResultsPanel(s)}
         <section class="panel"><div class="panel-heading"><div><h2 class="section-title">Needs attention</h2></div><button class="text-button" data-action="task-filter" data-filter="attention">View all ${icon('arrow')}</button></div>
-          <div class="attention-list">${needs.slice(0,4).map(task=>attentionItemMarkup(task,s,roster)).join('') || empty('No tasks need attention.','')}</div>
+          <div class="attention-list">${attentionBody}</div>
         </section>
         <section class="panel"><div class="panel-heading"><div><h2 class="section-title">Recently completed</h2></div><button class="text-button" data-action="task-filter" data-filter="done">All completed ${icon('arrow')}</button></div><div class="mini-feed">${done.slice(0,3).map(t=>`<article class="feed-item">${avatar(t.completedBy)}<div class="feed-copy"><button class="task-title" data-action="task" data-id="${h(t.id)}">${h(t.title)}</button><p>${h(completionText(t))}</p><time class="feed-time">${timeLabel(t.completedAt)}</time></div><span class="status-badge status-done">${icon('done')} Done</span></article>`).join('') || empty('No completed tasks.','')}</div></section>
         `:''}
       </div><aside class="stack">
         <section class="ai-panel planning-assistant" id="thoughtPartner"><span class="eyebrow">SUGGESTIONS</span><h2>What’s next?</h2>${window.GatherMode&&isOrganizer()?'<div id="planningSidebarSlot"></div>':'<p class="muted">The organizer can enable automatic AI suggestions. Ask Weft is coming soon. You can still create tasks manually when teammate task creation is enabled.</p>'}<div class="planning-checks-heading"><h3>Automatic checks</h3><span>Rules · not AI</span></div><div id="overviewSuggestions">${suggestions.slice(0,2).map(insightMarkup).join('') || '<p class="muted">No automatic checks right now.</p>'}</div><button class="text-button" data-action="thought-partner">All checks (<span data-suggestion-count>${suggestions.length}</span>) ${icon('arrow')}</button></section>
-        <section class="panel email-preview" id="overviewEmail"><div class="panel-heading"><div><h2 class="section-title">Email briefing</h2></div></div>${GatherInbox.conversations(s).filter(g=>g.pending.length).slice(0,2).map(g=>{const b=GatherInbox.briefing(g,s),m=b.message;return `<button class="email-item" data-action="source" data-id="${h(m.id)}"><span class="email-icon">${icon('mail')}</span><span class="email-copy"><strong>${h(g.title)}</strong><span class="briefing-summary-preview">${h(m.sender)}: ${h(b.summary)}</span></span>${icon('arrow')}</button>`;}).join('') || '<p class="notice">No emails to review.</p>'}<button class="text-button" data-view="inbox">Open email briefing ${icon('arrow')}</button></section>
+        <section class="panel email-preview" id="overviewEmail"${emails.length?'':' hidden'}><div class="panel-heading"><div><h2 class="section-title">Email briefing</h2></div></div>${GatherInbox.conversations(s).filter(g=>g.pending.length).slice(0,2).map(g=>{const b=GatherInbox.briefing(g,s),m=b.message;return `<button class="email-item" data-action="source" data-id="${h(m.id)}"><span class="email-icon">${icon('mail')}</span><span class="email-copy"><strong>${h(g.title)}</strong><span class="briefing-summary-preview">${h(m.sender)}: ${h(b.summary)}</span></span>${icon('arrow')}</button>`;}).join('') || '<p class="notice">No emails to review.</p>'}<button class="text-button" data-view="inbox">Open email briefing ${icon('arrow')}</button></section>
       </aside></div>
       <section class="panel section-gap" id="overviewActivity"${taskCount||s.activity.length?'':' hidden'}><div class="panel-heading"><div><h2 class="section-title">Recent activity</h2></div><button class="text-button" data-view="updates">All updates ${icon('arrow')}</button></div><div class="mini-feed">${s.activity.slice(0,3).map(a=>activityItem(a,taskIds,true)).join('')}</div></section>`;
   }
@@ -746,6 +768,7 @@
       ${ui.acceptanceHandoff ? acceptanceHandoffMarkup(s) : ''}
       ${ui.tab==='mine'?recovery.nextUpPanel(s)+`<div class="inline section-gap"><button class="btn btn-secondary" data-action="review-acceptance" ${acceptanceCandidates(tasks).length?'':'hidden'}>Review task acceptance (${acceptanceCandidates(tasks).length})</button></div>`:''}
       ${linkedResultsPanel(s)}
+      ${typeof quickAddBar==='function'?quickAddBar('tasksQuickTaskForm'):''}
       <section class="panel"><div class="task-discovery"><label class="search-input task-search-prominent">${icon('search')}<input id="taskSearch" type="search" value="${h(ui.search)}" placeholder="Search tasks, people, notes…" aria-label="Search tasks"></label><div class="task-view-switch" role="group" aria-label="Task layout"><button class="btn btn-small ${ui.taskView==='list'?'btn-primary':'btn-secondary'}" data-action="task-layout" data-id="list" aria-pressed="${ui.taskView==='list'}">List</button><button class="btn btn-small ${ui.taskView==='map'?'btn-primary':'btn-secondary'}" data-action="task-layout" data-id="map" aria-pressed="${ui.taskView==='map'}">Link map</button></div></div><div class="toolbar"><div class="filter-tabs" role="group" aria-label="Task views">${[['all','All tasks'],['mine','My tasks'],['available','Unassigned · '+s.tasks.filter(t=>!t.archivedAt&&!t.owner&&t.status!=='done').length],['attention','Needs attention'],['done','Completed']].map(([id,label])=>`<button class="filter-tab ${ui.tab===id?'active':''}" data-action="task-filter" data-filter="${id}" aria-pressed="${ui.tab===id}">${label}</button>`).join('')}</div></div>
       <div class="toolbar task-filter-toolbar"><div class="inline"><select id="ownerFilter" class="select-input" aria-label="Filter by owner">${ownerOptions(ui.owner,true)}</select><select id="statusFilter" class="select-input" aria-label="Filter by status">${options([['','All statuses'],...Object.entries(statuses),['awaiting-verification',taskListVerificationLabel]],ui.status)}</select></div><span class="muted" id="taskResultCount" role="status">${tasks.length} ${tasks.length===1?'task':'tasks'}</span></div>
       <div id="taskMap" ${ui.taskView==='map'?'':'hidden'}>${ui.taskView==='map'?taskMapMarkup(s,tasks):''}</div><div class="task-table-wrap" ${ui.taskView==='map'?'hidden':''}><table class="task-table" role="table" aria-label="Task list"><thead role="rowgroup"><tr role="row"><th id="tasks-completion" role="columnheader" scope="col"><span class="sr-only">Completion</span></th><th id="tasks-name" role="columnheader" scope="col">TASK</th><th id="tasks-owner" role="columnheader" scope="col">OWNER</th><th id="tasks-status" role="columnheader" scope="col">STATUS</th><th id="tasks-due" role="columnheader" scope="col">DUE</th><th id="tasks-update" role="columnheader" scope="col">LATEST UPDATE</th><th id="tasks-details" role="columnheader" scope="col"><span class="sr-only">Details</span></th></tr></thead><tbody id="taskRows" role="rowgroup">${tasks.map(taskRow).join('')}</tbody></table><div id="taskEmpty" ${tasks.length?'hidden':''}>${empty('No tasks match this view.','Try another filter or search.')}</div></div></section>`;
@@ -1631,6 +1654,8 @@
     $('#storageWarning').hidden=s.persistence!=='unavailable';
     $('#breadcrumbCurrent').textContent=labels[ui.view];
     $$('.nav-item[data-view]').forEach(button=>{button.classList.toggle('active',button.dataset.view===ui.view);button.setAttribute('aria-current',button.dataset.view===ui.view?'page':'false');});
+    const navMore=$('#navMore');
+    if(navMore&&['updates','details','memory','inbox'].includes(ui.view))navMore.open=true;
     $('#profile').innerHTML=`${avatar(ui.actor)}<div class="profile-copy"><strong>${h(member(ui.actor).name)}</strong><span>${h(member(ui.actor).role)}</span></div>`;
     $('#actorSelect').innerHTML=options(s.members.map(p=>[p.id,`${p.name.split(' ')[0]} · demo`]),ui.actor);
     const markup=(guideTaskNeedsReveal&&!['tasks','overview'].includes(ui.view)?guideTaskPanel(s,true):'')+({overview:()=>overview(s,guideTaskNeedsReveal),tasks:tasksView,inbox:inboxView,team:teamView,info:()=>projectInfo?projectInfo.markup():'<h1>Event info</h1><p>Available in the hosted app.</p>',budget:()=>projectBudget?projectBudget.markup():'<h1>Budget</h1><p>Available in the hosted app.</p>',timeline:()=>timelineView(s,scheduleDateDraft),updates:updatesView,memory:memoryView,details:privateView})[ui.view](s);
@@ -5639,6 +5664,21 @@
         }
         toast(`Responsibility accepted for ${data.selections.length} ${data.selections.length===1?'task':'tasks'}. Completion is unchanged.`);
       }
+      if(form.id==='overviewQuickTaskForm'||form.id==='tasksQuickTaskForm'){
+        const title=String(data.title||'').trim();
+        if(!title||!canCreateTasks()||window.GatherAccessLost)return;
+        const actor=ui.actor,firstTask=guideExpectsTask();
+        const task=store.addTask({title,owner:isOrganizer()?'':actor,category:'Guest care',status:'todo',dueDate:'',note:'',scope:''},actor);
+        if(firstTask&&task?.id){
+          guideTaskId=task.id;paintGuide();release();revealGuideTask();
+        } else {
+          render();
+          $(`#${form.id} input[name="title"]`)?.focus({preventScroll:true});
+        }
+        toast('Task added.');
+        void syncGuide();
+        return;
+      }
       if(form.id==='newTaskForm'){
         const activity=form.dataset.scheduled==='true';
         const firstTask=form.dataset.guideTask==='true'&&guidedWorkspace;
@@ -5907,7 +5947,7 @@
   document.addEventListener('change',event=>{
     const el=event.target;
     if(el.name==='mode'&&el.closest('.handoff-form'))syncHandoffForm(el.closest('form'));
-    if(ui.pendingSave)return;
+    if(ui.pendingSave){if(el.matches('[data-inline-status]'))el.value=el.dataset.prevStatus||'todo';return;}
     if(el.name==='completionUpload'&&el.form){
       delete el.form.dataset.completionUploaded;
       if(el.files?.[0]&&el.form.dataset.completionAttachmentRecovery)clearCompletionAttachmentRecovery(el.form);
@@ -5921,6 +5961,28 @@
     if(el.name==='owner'&&el.closest('form')?.querySelector('[data-owner-load]'))el.closest('form').querySelector('[data-owner-load]').innerHTML=recovery.ownerLoad(el.value);
     if(el.closest('#emailReviewForm')){ui.reviewDirty=true;updateChangePreview();}
     if(el.id==='actorSelect'){if(window.GatherMode?.demo){window.top.location.href='/demo?as='+encodeURIComponent(el.value);return;}lockPrivate();ui.actor=el.value;render();toast(`Now trying ${member(ui.actor).name.split(' ')[0]}’s perspective. Private details locked.`);}
+    if(el.matches('[data-inline-status]')){
+      const id=el.dataset.inlineStatus,nextStatus=el.value,prevStatus=el.dataset.prevStatus||'todo';
+      if(nextStatus===prevStatus)return;
+      const task=store.getState().tasks.find(t=>t.id===id);
+      if(!['todo','progress','blocked','done'].includes(nextStatus)||!task||!isOrganizer()||task.archivedAt||taskListStatus(task)==='awaiting-verification'||window.GatherAccessLost||ui.pendingSave){el.value=prevStatus;return;}
+      if(nextStatus==='done'&&completionNeedsReview(task)){el.value=prevStatus;taskDialog(id);return;}
+      const wasDone=task.status==='done';
+      const release=saveLock(el);
+      try{
+        store.updateTask(id,{status:nextStatus},ui.actor);
+        render();
+        if(document.activeElement===document.body)($$('#taskRows [data-inline-status]').find(n=>n.dataset.inlineStatus===id)||$$('#taskRows .task-name-button').find(n=>n.dataset.id===id)||$('[data-action="task-filter"][aria-pressed="true"]'))?.focus({preventScroll:true});
+        if(wasDone&&nextStatus!=='done')toast('Task reopened. Its history is preserved.');
+        else if(nextStatus==='done')window.GatherCompletionUI?.celebrate(store.getState().tasks.find(t=>t.id===id),store.getState());
+        else toast('Status updated.');
+      }catch(error){
+        if(error.status===409)showPendingUpdate();
+        el.value=prevStatus;
+        toast(error.message||'Could not update status.');
+      }finally{release();}
+      return;
+    }
     if(el.id==='ownerFilter'){setTaskFilters({owner:el.value});renderTaskRows();}
     if(el.id==='statusFilter'){setTaskFilters({status:el.value});renderTaskRows();}
     if(el.id==='emailMode'){

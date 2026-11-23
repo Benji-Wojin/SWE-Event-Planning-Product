@@ -37,9 +37,14 @@ export function GuideClient({ initial }: { initial: TutorialProgress }) {
   }
   return <section className="weft-guide-intro" aria-label="First project guide">
     <div className="weft-guide-hero">
-      {currentIndex >= 0 && !intro ? <GuideStage step={currentIndex+1} /> : <span className="weft-guide-badge">{intro ? 'Five quick steps' : 'Guide complete'}</span>}
-      <h2>{intro ? 'Get your event off the ground' : next ? steps[currentIndex]?.[1] : 'You’re ready to keep planning'}</h2>
-      <p>{intro ? 'Create a real project, add your first task, and see where the team will work together. You can pause any time and pick up from Getting started.' : next ? steps[currentIndex]?.[2] : reached.includes('invite_skipped') ? 'You finished the guide on your own. Invite a teammate from People whenever you’re ready.' : 'Your invitation is ready. Your teammate still needs to accept it.'}</p>
+      {currentIndex >= 0 && !intro ? <GuideStage step={currentIndex+1} /> : <span className="weft-guide-badge">{intro ? 'Guided 5-step walkthrough' : 'Guide complete'}</span>}
+      <h2>{intro ? 'Set up a complete event plan in five guided steps' : next ? steps[currentIndex]?.[1] : 'You’re ready to keep planning'}</h2>
+      <p>{intro ? 'Stop juggling spreadsheets, group chats, and scattered notes. Create a real project, add your first task, see how Budget, Event info, Timeline, and Link map fit together, and invite a teammate when you’re ready. Pause any time and resume from Getting started.' : next ? steps[currentIndex]?.[2] : reached.includes('invite_skipped') ? 'You finished the guide on your own. Invite a teammate from People whenever you’re ready.' : 'Your invitation is ready. Your teammate still needs to accept it.'}</p>
+      {intro && <div className="weft-guide-pillars" aria-label="What Weft brings together">
+        <div><strong>Clear ownership</strong><span>Shared tasks with quick add, inline status updates, and prerequisite links.</span></div>
+        <div><strong>Schedule &amp; budget aligned</strong><span>Track prep deadlines, event-day run-of-show, manual costs, and guest files together.</span></div>
+        <div><strong>Human-reviewed AI &amp; privacy</strong><span>Optional AI drafts are always reviewed first; private bookings stay organizer-only.</span></div>
+      </div>}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <div className="weft-guide-actions">
         {intro || next === 'project_created'
