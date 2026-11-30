@@ -38,7 +38,7 @@ html = html
   );
 html = html.replace(
   '<div class="workspace-tools" id="workspaceTools">',
-  '<div class="workspace-tools" id="workspaceTools"><a class="btn btn-secondary btn-small" href="/feedback" target="_top">Feedback</a><a class="btn btn-secondary btn-small" href="/demo" target="_top">4-person demo</a><a class="btn btn-secondary btn-small" href="/account" target="_top">Account</a>',
+  '<div class="workspace-tools" id="workspaceTools"><a class="btn btn-secondary btn-small" href="/account" target="_top">Account</a>',
 );
 html = html
   .replace(
@@ -48,6 +48,10 @@ html = html
   .replace(
     '</nav>\n      </details>',
     '  <a class="nav-item project-setup-link" href="/setup" target="_top"><span class="nav-icon" data-icon="calendar"></span>Project settings</a>\n        </nav>\n      </details>',
+  )
+  .replace(
+    '<button type="button" class="theme-toggle"',
+    '<a class="nav-item sidebar-utility" href="/feedback" target="_top"><span class="nav-icon" data-icon="message"></span>Feedback</a>\n        <button type="button" class="theme-toggle"',
   );
 html = html.replace(
   'Browser storage is unavailable. Changes will last for this visit only. You can export a backup from Local demo.',

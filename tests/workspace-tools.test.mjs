@@ -221,10 +221,16 @@ test('the real and prepared shells expose one More disclosure without duplicatin
     assert.doesNotMatch(toggle,/aria-haspopup|role="menu"/,'More opens a normal group of links and buttons');
     const panel=header.match(/<div\b[^>]*id="workspaceTools"[^>]*>[\s\S]*?<\/div>/)?.[0];
     assert.ok(panel,path);
-    for(const id of ['mobileMenu','breadcrumbCurrent','notificationButton']){
+    const sidebar=html.match(/<aside\b[^>]*id="sidebar"[^>]*>[\s\S]*?<\/aside>/)?.[0];
+    assert.ok(sidebar,path);
+    const footer=sidebar.match(/<div\b[^>]*class="sidebar-footer"[^>]*>[\s\S]*?<\/div>\s*<\/aside>/)?.[0];
+    assert.ok(footer,path);
+    for(const id of ['mobileMenu','breadcrumbCurrent']){
       assert.ok(header.includes(`id="${id}"`));
       assert.ok(!panel.includes(`id="${id}"`),`${id} stays directly available`);
     }
+    assert.ok(footer.includes('id="notificationButton"'),'Notifications sits in sidebar footer');
+    assert.ok(!panel.includes('id="notificationButton"'),'Notifications is not hidden in More tools');
     for(const action of ['quick-tour','demo-info','invite']){
       assert.equal([...panel.matchAll(new RegExp(`data-action="${action}"`,'g'))].length,1);
     }
@@ -234,11 +240,13 @@ test('the real and prepared shells expose one More disclosure without duplicatin
       assert.ok(html.indexOf('src="workspace-tools.js"')>=0);
       assert.ok(html.indexOf('src="workspace-tools.js"')<html.indexOf('src="app.js?'));
       assert.doesNotMatch(panel,/href="\/(?:feedback|demo|account)"/);
+      assert.doesNotMatch(footer,/href="\/(?:feedback|demo)"/);
     }else{
       assert.match(panel,/Workspace info/);
-      for(const href of ['/feedback','/demo','/account']){
-        assert.equal([...panel.matchAll(new RegExp(`<a\\b[^>]*href="${href}"[^>]*target="_top"`,'g'))].length,1);
-      }
+      assert.equal([...panel.matchAll(/<a\b[^>]*href="\/account"[^>]*target="_top"/g)].length,1);
+      assert.doesNotMatch(panel,/href="\/(?:demo|feedback)"/);
+      assert.equal([...footer.matchAll(/<a\b[^>]*href="\/feedback"[^>]*target="_top"/g)].length,1);
+      assert.doesNotMatch(html,/4-person demo/);
       const toolbar=html.match(/<script\b[^>]*src="(\/gather-assets\/versioned\/[a-f0-9]+-workspace-tools\.js)"[^>]*>/)?.[0];
       assert.ok(toolbar,path);
       assert.ok(html.indexOf(toolbar)<html.search(/<script\b[^>]*src="[^" ]*-hosted-store\.js"/));

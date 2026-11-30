@@ -77,7 +77,6 @@ export function ProjectsHome({
           <ThemeToggle />
           <a className="projects-account-link" href="/feedback">Feedback</a>
           {guideHref && <a className="projects-account-link" href={guideHref}>Getting started</a>}
-          {canUseDemo && <a className="projects-account-link" href="/demo">Demo</a>}
           <a className="projects-account-link" href={accountHref}>Account</a>
         </div>
       </header>

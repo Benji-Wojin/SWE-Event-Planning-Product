@@ -242,7 +242,6 @@ export function ProjectSetup({ projectId, guided = false, scheduleTask = '', res
     <p className="mt-5 text-sm text-muted-foreground">Manage team invitations in People.</p>
     <nav aria-label="Setup navigation" className="mt-5 flex flex-wrap gap-x-6 gap-y-3 text-sm text-primary underline">
       <a href={backUrl}>{isNew ? 'Cancel' : 'Back to project'}</a>
-      <a href="/demo">Try the demo</a>
     </nav>
   </>;
 }

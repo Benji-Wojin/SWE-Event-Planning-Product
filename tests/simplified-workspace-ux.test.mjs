@@ -55,6 +55,8 @@ test('sidebar collapses to 6 primary views plus a More tools disclosure with All
   }
   assert.match(preparedHtml, /<div class="sidebar-header">[\s\S]*?<a class="sidebar-all-projects" href="\/" target="_top">All projects<\/a>/);
   assert.match(preparedHtml, /<details class="nav-more" id="navMore">[\s\S]*?<a class="nav-item project-setup-link" href="\/setup" target="_top">/);
+  assert.match(preparedHtml, /<div class="sidebar-footer">[\s\S]*?id="notificationButton"[\s\S]*?href="\/feedback"[\s\S]*?data-theme-toggle[\s\S]*?id="profile"/);
+  assert.doesNotMatch(preparedHtml, /4-person demo|href="\/demo"/);
   assert.match(app, /const navMore=\$\('#navMore'\);\s*if\(navMore&&\['updates','details','memory','inbox'\]\.includes\(ui\.view\)\)navMore\.open=true;/);
 });
 

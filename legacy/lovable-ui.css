@@ -280,6 +280,30 @@ p { color: inherit; }
 }
 :root[data-theme="dark"] .active .nav-count { color: var(--ink); }
 
+/* Sidebar bottom utilities (Notifications, Feedback, Dark mode, Profile) */
+.sidebar-footer {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.sidebar-utility { text-decoration: none; }
+#notificationButton[hidden] { display: none; }
+#notificationButton .notification-label { min-width: 0; }
+#notificationButton .notification-count:not([hidden]) {
+  margin-left: auto;
+  min-width: 18px;
+  min-height: 18px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--green-soft);
+  color: var(--green-deep);
+  font-size: .6875rem;
+  font-weight: 600;
+}
+
 /* Smooth tactile Dark mode switch in sidebar footer */
 .theme-toggle {
   display: flex;
@@ -288,7 +312,7 @@ p { color: inherit; }
   gap: 10px;
   width: 100%;
   padding: 7px 10px;
-  margin-top: auto;
+  margin-top: 6px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--white);
@@ -1387,15 +1411,7 @@ button.task-title:hover { color: var(--green); }
   .topbar .breadcrumb > span { display: none; }
   .topbar .top-actions { flex: 0 0 auto; flex-wrap: nowrap; gap: 6px; }
   .topbar #mobileMenu,
-  .topbar #notificationButton,
   .topbar #workspaceToolsToggle { min-width: 44px; min-height: 44px; }
-  .topbar #notificationButton { width: 44px; padding: 0; position: relative; }
-  .topbar #notificationButton svg { width: 18px; height: 18px; }
-  #notificationButton .notification-label { display: none; }
-  #notificationButton .notification-count:not([hidden]) {
-    position: absolute; inset-block-start: -4px; inset-inline-end: -3px;
-    min-width: 18px; min-height: 18px; font-size: .6875rem;
-  }
   .workspace-tools[data-tools-ready] { inset-inline-end: 12px; width: min(19rem, calc(100% - 24px)); }
   .topbar .workspace-tools :is(.btn, .demo-pill, .select-input) { min-height: 44px; font-size: .875rem; }
   .page-wrap { padding: 20px 16px 40px; }

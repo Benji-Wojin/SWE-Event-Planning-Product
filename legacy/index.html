@@ -40,15 +40,17 @@
           <button class="nav-item" data-view="inbox"><span class="nav-icon" data-icon="mail"></span>Email briefing<span class="nav-count" id="inboxNavCount"></span></button>
         </nav>
       </details>
-      <button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false">Dark mode<span class="theme-toggle-track" aria-hidden="true"></span></button>
-      <div class="profile" id="profile"></div>
+      <div class="sidebar-footer">
+        <button type="button" class="nav-item sidebar-utility" id="notificationButton" data-action="notifications" aria-label="Notifications" aria-haspopup="dialog" hidden><span class="nav-icon" data-icon="bell"></span><span class="notification-label">Notifications</span><span class="notification-count nav-count" data-notification-count aria-hidden="true" hidden></span></button>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false">Dark mode<span class="theme-toggle-track" aria-hidden="true"></span></button>
+        <div class="profile" id="profile"></div>
+      </div>
     </aside>
     <main class="main-content" id="mainContent">
       <header class="topbar">
         <button type="button" class="icon-button mobile-menu" id="mobileMenu" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><span data-icon="menu"></span></button>
         <div class="breadcrumb"><span>Field Day 2026</span><span aria-hidden="true">/</span><strong id="breadcrumbCurrent">Overview</strong></div>
         <div class="top-actions">
-          <button type="button" class="btn btn-secondary btn-small" id="notificationButton" data-action="notifications" aria-label="Notifications" aria-haspopup="dialog" hidden><span data-icon="bell"></span><span class="notification-label">Notifications</span><span class="notification-count" data-notification-count aria-hidden="true" hidden></span></button>
           <button type="button" class="btn btn-secondary btn-small" id="workspaceToolsToggle" aria-label="More workspace actions" aria-controls="workspaceTools" aria-expanded="false" hidden>More</button>
           <div class="workspace-tools" id="workspaceTools">
             <button class="btn btn-secondary btn-small" id="askWeftButton" disabled aria-disabled="true" title="Ask Weft is coming soon" hidden><span data-icon="spark"></span>Ask Weft · Coming soon</button>

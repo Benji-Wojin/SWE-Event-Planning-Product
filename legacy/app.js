@@ -233,6 +233,7 @@
     bell:'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0',
     done:'m5 12 4 4L19 6',alert:'m12 3 10 18H2L12 3ZM12 9v5M12 17h.01',
     copy:'M8 8h12v13H8zM16 8V3H3v13h5',search:'M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm5-2 6 6',
+    message:'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
   };
   const icon = name => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[name] || icons.grid}"/></svg>`;
   const fillIcons = root => $$('[data-icon]', root).forEach(el => el.innerHTML = icon(el.dataset.icon));
@@ -1547,7 +1548,8 @@
     taskDialog(id,'',false,true,'',undefined,'',{readOnly:true});
     if(ui.dialogKind!=='task'||ui.detailId!==id)return false;
     ui.linkedResultsReview={id,actor,project};
-    const returnTarget=notifications?$('#notificationButton'):opener;
+    const bell=$('#notificationButton');
+    const returnTarget=notifications?(bell?.closest?.('[inert]')?$('#mobileMenu'):bell):opener;
     if(returnTarget?.isConnected&&!returnTarget.hidden)ui.lastFocus=returnTarget;
     const title=$('#dialogTitle',dialog);
     requestAnimationFrame(()=>{
@@ -2264,7 +2266,8 @@
     if(notifications){
       ui.notificationScheduleReview={id,actor,project};
       const bell=$('#notificationButton');
-      if(bell?.isConnected&&!bell.hidden)ui.lastFocus=bell;
+      const returnTarget=bell?.closest?.('[inert]')?$('#mobileMenu'):bell;
+      if(returnTarget?.isConnected&&!returnTarget.hidden)ui.lastFocus=returnTarget;
     }
     else ui.lastFocus=opener;
     const dialog=$('#dialog'),title=$('#dialogTitle',dialog);
