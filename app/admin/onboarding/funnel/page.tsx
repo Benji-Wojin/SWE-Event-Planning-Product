@@ -21,17 +21,37 @@ export default async function TutorialFunnelPage({ searchParams }: { searchParam
   }
   const started = data.counts[0].accounts;
   const totals = new Map(data.counts.map(item => [item.checkpoint,item.accounts]));
+  const inv = data.invitedFunnel;
+  const invitedSteps = [
+    ['Invitations created (by organizers)', inv.invitationsCreated, null],
+    ['Invited teammates joined a project', inv.teammatesJoined, inv.invitationsCreated],
+    ['Invited teammates who saved a task', inv.teammatesCreatedTask, inv.teammatesJoined],
+    ['Invited teammates who started Creator FTUE', inv.teammatesStartedCreatorFtue, inv.teammatesJoined],
+    ['Invited teammates who created their own project', inv.teammatesCreatedOwnProject, inv.teammatesJoined],
+  ] as const;
   return <AccountLayout title="Tutorial funnel">
     <div className="space-y-8">
       <a href="/admin/onboarding" className="text-sm underline">Back to usage analytics</a>
       <section aria-labelledby="tutorial-checkpoints" className="space-y-3">
-        <h2 id="tutorial-checkpoints" className="text-xl font-semibold">Checkpoint totals</h2>
+        <h2 id="tutorial-checkpoints" className="text-xl font-semibold">Entry Point A · Organizer FTUE checkpoint totals</h2>
         <p className="text-sm text-muted-foreground">Version {data.version}. Accounts are counted once per checkpoint. A click or view is separate from a confirmed save. The app owner’s test activity is excluded.</p>
         <div className="overflow-x-auto rounded-xl border"><table className="w-full text-left text-sm">
           <thead><tr><th scope="col" className="p-3">Checkpoint</th><th scope="col" className="p-3">Accounts</th><th scope="col" className="p-3">Of starts</th></tr></thead>
           <tbody>{data.counts.map(({checkpoint,accounts}) => <tr key={checkpoint} className="border-t">
             <th scope="row" className="p-3 font-medium">{labels.get(checkpoint)}</th>
             <td className="p-3 tabular-nums">{accounts}</td><td className="p-3 tabular-nums">{started ? Math.round(accounts*100/started)+'%' : '—'}</td>
+          </tr>)}</tbody>
+        </table></div>
+      </section>
+      <section aria-labelledby="invited-teammate-funnel" className="space-y-3">
+        <h2 id="invited-teammate-funnel" className="text-xl font-semibold">Entry Point B · Invited teammate &amp; viral conversion funnel</h2>
+        <p className="text-sm text-muted-foreground">Tracks teammates invited into an existing project, their task participation, and viral conversion to creating their own project via All projects. App owner excluded.</p>
+        <div className="overflow-x-auto rounded-xl border"><table className="w-full text-left text-sm">
+          <thead><tr><th scope="col" className="p-3">Milestone</th><th scope="col" className="p-3">Count</th><th scope="col" className="p-3">Conversion</th></tr></thead>
+          <tbody>{invitedSteps.map(([label, count, base]) => <tr key={label} className="border-t">
+            <th scope="row" className="p-3 font-medium">{label}</th>
+            <td className="p-3 tabular-nums">{count}</td>
+            <td className="p-3 tabular-nums">{base ? Math.round(count*100/base)+'%' : '—'}</td>
           </tr>)}</tbody>
         </table></div>
       </section>

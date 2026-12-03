@@ -408,8 +408,11 @@ test('real tutorial routes advance the right account and project, and the privat
   assert.ok(!JSON.stringify(funnel).includes(first.result.id),'only the account’s resume API exposes the task ID');
   assert.ok(!JSON.stringify(funnel).includes('firstTaskId'));
   assert.ok(funnel.counts.every(row=>row.accounts===(row.checkpoint==='invite_skipped'?0:1)));
+  assert.equal(funnel.invitedFunnel.invitationsCreated,1);
+  assert.ok(funnel.invitedFunnel.teammatesJoined>=1);
   const html=renderToStaticMarkup(await run(owner,()=>api.TutorialFunnelPage({searchParams:Promise.resolve({})})));
   assert.match(html,/Guide complete/);
+  assert.match(html,/Entry Point B · Invited teammate/);
   assert.doesNotMatch(html,/fictional-invite|Fictional tutorial project|Fictional guide task|provider-tutorial/);
   assert.ok(!html.includes(first.result.id));
   await observe(peer,'started');
