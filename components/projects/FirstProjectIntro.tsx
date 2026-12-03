@@ -7,7 +7,7 @@ const firstSteps = [
   },
   {
     title: 'Add your first task',
-    copy: 'Add tasks with one-line quick add or starter checklists, assign owners, and map dependencies in Link map.',
+    copy: 'Add tasks, change statuses (To do, In progress, Blocked, Done), set due dates, mark work complete, and link dependencies in Link map.',
   },
   {
     title: 'Explore and invite a teammate',

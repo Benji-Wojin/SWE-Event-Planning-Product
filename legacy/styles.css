@@ -902,12 +902,17 @@ form[aria-busy="true"]{cursor:progress}
 .guide-task-eyebrow svg{width:1rem;height:1rem;flex:none}
 .guide-task-practice{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .guide-task-practice>div{min-width:0;padding:13px 14px;border:1px solid var(--line);border-radius:11px;background:var(--white)}
-.guide-task-practice h3{margin:0 0 4px;font-size:.94rem;color:var(--ink)}
+.guide-task-practice-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px}
+.guide-task-practice h3{margin:0;font-size:.94rem;color:var(--ink)}
+.guide-practice-meta{flex:none;padding:2px 8px;border-radius:999px;font-size:.74rem;font-weight:600;color:var(--muted);background:var(--warm);border:1px solid var(--line)}
+.guide-practice-meta.is-active{color:var(--green-deep);background:var(--green-soft);border-color:color-mix(in srgb,var(--green) 35%,var(--line))}
 .guide-task-practice .text-button{margin-top:4px;text-align:left;white-space:normal}
 .guide-task-result .workspace-guide-plan{width:100%;margin-top:0;background:var(--white)}
 .guide-task-result .guide-task-optional{font-size:.82rem}
 .task-table .guide-first-task-row,.task-table .guide-first-task-row:hover{background:color-mix(in srgb,var(--green-soft) 45%,var(--white))}
-.guide-first-task-row .check-button:focus-visible{outline:3px solid var(--green);outline-offset:4px}
+.guide-first-task-row .check-button:focus-visible,.guide-first-task-row .status-select:focus-visible{outline:3px solid var(--green);outline-offset:4px}
+.guide-control-highlight{animation:guideControlPulse 1.6s ease-out}
+@keyframes guideControlPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--green) 65%,transparent);outline:3px solid var(--green);outline-offset:3px}70%{box-shadow:0 0 0 10px transparent;outline:3px solid var(--green);outline-offset:3px}100%{box-shadow:0 0 0 0 transparent;outline-color:transparent}}
 @media(max-width:640px){.guide-task-practice,.guide-task-fields .form-grid{grid-template-columns:minmax(0,1fr)}}
 .breakdown-ai{padding:0 15px;border:1px solid var(--line);border-radius:12px;background:var(--warm)}
 .breakdown-ai summary{min-height:44px;padding:12px 0;cursor:pointer;font-weight:650;color:var(--ink)}

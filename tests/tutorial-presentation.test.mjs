@@ -197,6 +197,44 @@ test('first-task walkthrough targets the returned task and offers optional real 
   assert.equal(ui.view,'tasks');assert.equal(ui.tab,'all');assert.equal(ui.taskView,'list');assert.equal(ui.search,'');
 });
 
+test('FTUE task practice teaches status changes, due dates, completion, and linking with live feedback and direct controls',()=>{
+  const first={id:'first',title:'Book caterer',status:'progress',dueDate:'2026-12-18',dependencies:[{targetId:'dep1',kind:'required'}]};
+  const focus=[],opened=[];
+  const statusSelect={dataset:{inlineStatus:'first'},classList:{remove(){},add(){}},offsetWidth:10,focus:()=>focus.push('status'),scrollIntoView(){}};
+  const dueInput={focus:()=>focus.push('dueDate'),scrollIntoView(){}};
+  const organizerDetails={open:false,querySelector:()=>null};
+  const ui={tab:'mine',taskView:'map',owner:'',search:'',view:'overview',dialogKind:'',detailId:''};
+  const context=vm.createContext({
+    guideTaskId:'first',guideTaskNeedsReveal:false,ui,
+    guideProgress:{projectId:'p_fictional'},
+    window:{GatherMode:{projectId:'p_fictional',projectUrl:path=>path+'?project=p_fictional'}},
+    store:{getState:()=>({tasks:[first]})},
+    navigate:view=>{ui.view=view;return true;},render(){},
+    taskDialog:id=>{opened.push(id);ui.dialogKind='task';ui.detailId=id;},
+    requestAnimationFrame:fn=>fn(),
+    $:selector=>selector==='#dialog details.task-organizer'?organizerDetails:selector==='#taskDetailForm input[name="dueDate"]'?dueInput:{focus(){},scrollIntoView(){}},
+    $$:selector=>selector.includes('select[data-inline-status]')?[statusSelect]:[],
+    h:value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),
+    icon:()=>'',statusBadge:value=>value,guidedWorkspace:true,isOrganizer:()=>true,
+  });
+  vm.runInContext(renderer+taskRenderer,context);
+  const html=vm.runInContext('guideTaskPanel(store.getState())',context);
+  assert.match(html,/Change task status[\s\S]*In progress[\s\S]*data-action="guide-task-status"/);
+  assert.match(html,/Set a due date[\s\S]*Due 2026-12-18[\s\S]*data-action="guide-task-due-date" data-id="first"[^>]*>Change due date/);
+  assert.match(html,/Mark complete[\s\S]*data-action="guide-task-completion"/);
+  assert.match(html,/Link tasks[\s\S]*1 linked[\s\S]*data-action="guide-task-links" data-id="first"/);
+
+  vm.runInContext("revealGuideTask('status');showGuideTaskDueDate('first');",context);
+  assert.deepEqual(opened,['first']);
+  assert.equal(organizerDetails.open,true);
+  assert.deepEqual(focus,['status','dueDate']);
+
+  const planningUi=readFileSync('legacy/planning-ui.js','utf8');
+  assert.match(planningUi,/change statuses inline \(To do, In progress, Blocked, Done\), click the left checkbox to mark complete, or open any task to set due dates/);
+  assert.match(planningUi,/request a due-date change, or report completion/);
+  assert.match(planningUi,/Link tasks & view Link map/);
+});
+
 test('Review your first task protects unsaved Inbox work before leaving for Shared tasks',async()=>{
   const start=source.indexOf("  document.addEventListener('click',async event=>{");
   const end=source.indexOf("      if(action==='guide-task-links')",start);

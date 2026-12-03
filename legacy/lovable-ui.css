@@ -1010,6 +1010,14 @@ button.task-title:hover { color: var(--green); }
   background: #181f2c;
   border-color: #273041;
 }
+:root[data-theme="dark"] .guide-task-practice > div {
+  background: #141923;
+  border-color: #273041;
+}
+:root[data-theme="dark"] .guide-practice-meta {
+  background: #1c2433;
+  border-color: #2d3648;
+}
 .workspace-guide-plan-icon { background: var(--green-soft); color: var(--green-deep); border-radius: 7px; }
 .quick-tour {
   border-radius: 12px;

@@ -22,7 +22,7 @@
   const teammateUpdateConflicts=new WeakMap();
   const organizerDecisionConflicts=new WeakMap();
   const guideSteps = [
-    ['task_created', 2, 'Add your first task', 'Name one real thing that needs doing. After saving, we’ll show you where it lives and how to work with it.', 'guide-add-task', 'Add a task', 'Try “Confirm the venue” or “Draft the event agenda.”'],
+    ['task_created', 2, 'Add your first task', 'Name one real thing that needs doing. After saving, we’ll show you how to change its status, set a due date, mark it complete, and link tasks.', 'guide-add-task', 'Add a task', 'Try “Confirm the venue” or “Draft the event agenda.”'],
     ['budget_viewed', 3, 'Explore Budget', 'Get familiar with where your team can track estimates, committed costs, and payments already made.', 'guide-budget', 'Open Budget', 'Just open the page. No amounts are required and no money moves.'],
     ['event_details_viewed', 4, 'Review Event info', 'See where the team can find event details, guest information, and shared files.', 'guide-info', 'Open Event info', 'Take a look around. You don’t need to add guests or upload anything.'],
     ['invite_created', 5, 'Invite a teammate', 'Invite someone who can help plan or run the event. Use the email they’ll sign in with.', 'guide-invite', 'Open invitation form', 'Planning solo? Finish the guide and invite people whenever you’re ready.'],
@@ -779,17 +779,24 @@
     if(!task)return '';
     if(away)return `<section class="guide-task-result" aria-labelledby="guideTaskRevealHeading"><h2 id="guideTaskRevealHeading" tabindex="-1">Your task is saved</h2><p>Find ${h(task.title)} under Shared tasks → All tasks.</p><button class="btn btn-secondary" type="button" data-action="guide-task-reveal">Show in Shared tasks</button></section>`;
     const done=task.status==='done';
+    const statusLabels={todo:'To do',progress:'In progress',blocked:'Blocked',done:'Done'};
+    const statusText=statusLabels[task.status]||task.status||'To do';
+    const linkCount=(task.dependencies||[]).length;
     return `<section class="guide-task-result" aria-labelledby="guideTaskSaved">
       <div class="guide-task-result-top"><div><p class="guide-task-eyebrow">${icon('done')} Task saved · Shared tasks → All tasks</p><h2 id="guideTaskSaved" tabindex="-1">${h(task.title)}</h2></div>${statusBadge(task.status)}</div>
-      <p>Your team can find this task here. Open it to see the owner, due date, and what “done” means.</p>
+      <p>Your team can find this task here. Practice changing its status, setting a due date, marking it complete, or linking tasks below.</p>
       <button class="btn btn-secondary" type="button" data-action="task" data-id="${h(task.id)}">Open task details</button>
       ${guidePlannerAtSavedTask(s)?guidePlanTip('guideTaskPlanTitle'):''}
-      <div class="guide-task-practice"><div><h3>Finish the work</h3><p>Use the checkbox next to the task when the work is actually done. Tasks that need verification or have unfinished prerequisites open for review instead.</p><button type="button" class="text-button" data-action="guide-task-completion">${done?'Find the reopen control':'Find the completion control'}</button></div>
-      <div><h3>Connect related work</h3><p>Use Related for work that can happen in parallel, or Required if the other task must finish first.</p>${done?'<p>Completed tasks must be reopened before adding links.</p>':`<button type="button" class="text-button" data-action="guide-task-links" data-id="${h(task.id)}">Show task relationships</button>`}</div></div>
+      <div class="guide-task-practice">
+        <div><div class="guide-task-practice-head"><h3>Change task status</h3><span class="guide-practice-meta${task.status&&task.status!=='todo'?' is-active':''}">${h(statusText)}</span></div><p>Use the Status menu in the task row to switch between To do, In progress, Blocked, or Done anytime.</p><button type="button" class="text-button" data-action="guide-task-status">Highlight status menu</button></div>
+        <div><div class="guide-task-practice-head"><h3>Set a due date</h3><span class="guide-practice-meta${task.dueDate?' is-active':''}">${task.dueDate?'Due '+h(task.dueDate):'No due date'}</span></div><p>Open Edit task details inside the task to set or change its preparation due date, owner, or notes.</p><button type="button" class="text-button" data-action="guide-task-due-date" data-id="${h(task.id)}">${task.dueDate?'Change due date':'Set a due date'}</button></div>
+        <div><div class="guide-task-practice-head"><h3>Mark complete</h3><span class="guide-practice-meta${done?' is-active':''}">${done?'Completed':'Open'}</span></div><p>Use the checkbox next to the task (or pick Done in Status) when the work is actually done. Tasks that need verification or have unfinished prerequisites open for review instead.</p><button type="button" class="text-button" data-action="guide-task-completion">${done?'Find the reopen control':'Find the completion control'}</button></div>
+        <div><div class="guide-task-practice-head"><h3>Link tasks</h3><span class="guide-practice-meta${linkCount?' is-active':''}">${linkCount?linkCount+' linked':'No links yet'}</span></div><p>Use Related for work that can happen in parallel, or Required if the other task must finish first—then inspect the chain in Link map.</p>${done?'<p>Completed tasks must be reopened before adding links.</p>':`<button type="button" class="text-button" data-action="guide-task-links" data-id="${h(task.id)}">Show task relationships</button>`}</div>
+      </div>
       <p class="guide-task-optional">These actions are optional. Pick up with the guide above whenever you’re ready.</p>
     </section>`;
   }
-  function revealGuideTask(focusCompletion=false) {
+  function revealGuideTask(focusTarget=false) {
     if(!currentGuideTask(store.getState()))return;
     const prior={tab:ui.tab,taskView:ui.taskView,mapFocus:ui.mapFocus,owner:ui.owner,status:ui.status,search:ui.search};
     Object.assign(ui,{tab:'all',taskView:'list',mapFocus:'',owner:'',status:'',search:''});
@@ -798,10 +805,30 @@
       guideTaskNeedsReveal=true;
       render();
     }else guideTaskNeedsReveal=false;
-    const control=focusCompletion&&ui.view==='tasks'&&$$('#taskRows .task-cell-completion button').find(button=>button.dataset.id===guideTaskId);
+    const control=ui.view==='tasks'
+      ?(focusTarget==='status'
+        ?$$('#taskRows select[data-inline-status]').find(select=>select.dataset?.inlineStatus===guideTaskId)||$$('#taskRows .task-name-button').find(button=>button.dataset?.id===guideTaskId)
+        :(focusTarget===true||focusTarget==='completion')&&$$('#taskRows .task-cell-completion button').find(button=>button.dataset?.id===guideTaskId))
+      :null;
     const target=control||$(ui.view==='tasks'?'#guideTaskSaved':'#guideTaskRevealHeading');
+    if(control?.classList){
+      control.classList.remove('guide-control-highlight');
+      void control.offsetWidth;
+      control.classList.add('guide-control-highlight');
+    }
     target?.focus({preventScroll:true});
     target?.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+  }
+  function showGuideTaskDueDate(id) {
+    if(!id||id!==currentGuideTask(store.getState())?.id)return;
+    taskDialog(id);
+    requestAnimationFrame(()=>{
+      if(ui.dialogKind!=='task'||ui.detailId!==id)return;
+      const details=$('#dialog details.task-organizer');
+      if(details)details.open=true;
+      const target=$('#taskDetailForm input[name="dueDate"]')||details?.querySelector('summary');
+      if(target){target.focus({preventScroll:true});target.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});}
+    });
   }
   function showGuideTaskLinks(id) {
     if(!id||id!==currentGuideTask(store.getState())?.id)return;
@@ -1077,7 +1104,7 @@
       <div class="handoff-grid">
         <div><h3>Find your work</h3>${work}</div>
         <div><h3>Get oriented</h3><p>Check the date and location, see the schedule, and find out who’s planning with you.</p><div class="handoff-actions"><button type="button" class="btn btn-secondary" data-action="event-info" aria-haspopup="dialog">Event details</button><button type="button" class="btn btn-secondary" data-view="timeline">Timeline</button><button type="button" class="btn btn-secondary" data-view="team">People</button></div></div>
-      </div><p class="handoff-note">As you work, open the task to share progress, ask for help, or report completion. The team can follow along there.</p>
+      </div><p class="handoff-note">As you work, open any task to update progress, request a due-date change, link related tasks, or report completion so the organizer can mark it Done.</p>
       `:`<div class="handoff-work">${work}</div>`}</div>`;
   }
   function paintTeammateHandoff(state=store.getState()) {
@@ -5329,6 +5356,8 @@
       }
       if(action==='guide-task-reveal'||action==='guide-task-completion')revealGuideTask(action==='guide-task-completion');
       if(action==='guide-task-links')showGuideTaskLinks(id);
+      if(action==='guide-task-status')revealGuideTask('status');
+      if(action==='guide-task-due-date')showGuideTaskDueDate(id);
       if(action==='guide-retry'){await syncGuide();if(guideViewReady===ui.view)recordLoadedGuideView(ui.view);}
       if(action==='guide-budget'||action==='guide-info'){
         if(!confirmDiscard($('#dialog'),$('#emailReviewForm')))return;
