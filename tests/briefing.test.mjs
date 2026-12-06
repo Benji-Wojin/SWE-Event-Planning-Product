@@ -162,7 +162,7 @@ test('completion briefings describe verification requirements and do not mutate 
 });
 
 test('the selected source determines the briefing; older and stale proposals stay distinct',()=>{
-  const store=create(),old=add(store,'Deposit is pending.',{receivedAt:'2025-01-01'}),fresh=add(store,'Both buses are confirmed.',{receivedAt:'2026-12-01'});
+  const store=create(),old=add(store,'Deposit is pending.',{receivedAt:'2025-01-01'}),fresh=add(store,'Both buses are confirmed.',{receivedAt:'2099-12-01'});
   const g=group(store,old.id),b=GatherInbox.briefing(g,store.getState(),old);
   assert.equal(b.message.id,old.id);
   assert.match(b.summary,/pending/);
