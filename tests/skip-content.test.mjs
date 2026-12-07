@@ -90,6 +90,9 @@ test('workspace skip link precedes navigation and survives the prepared hosted s
   );
   assert.match(css, /\.workspace-skip-link:focus\{transform:translateY\(0\)\}/);
   assert.match(css, /#viewRoot h1\[tabindex="-1"\]\{scroll-margin-top:100px\}/);
+  const themeCss = readFileSync('legacy/lovable-ui.css', 'utf8');
+  assert.match(themeCss, /\.workspace-skip-link,\s*\.workspace-skip-link:focus\s*\{[^}]*clip-path:\s*inset\(50%\)[^}]*opacity:\s*0[^}]*pointer-events:\s*none/s);
+  assert.match(themeCss, /\.workspace-skip-link:focus-visible\s*\{[^}]*clip-path:\s*none[^}]*opacity:\s*1[^}]*pointer-events:\s*auto/s);
 });
 
 test('skip focuses the current heading without routing, saving or discarding any fields', () => {

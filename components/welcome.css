@@ -31,22 +31,38 @@
   font-variant-numeric: tabular-nums;
 }
 
-.welcome-skip {
-  position: absolute;
+.welcome-skip,
+.welcome-skip:focus {
+  position: fixed;
   left: 16px;
-  top: -100px;
+  top: max(16px, env(safe-area-inset-top));
   z-index: 100;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+  opacity: 0;
+  pointer-events: none;
   background: var(--w-obsidian-2);
   color: #ffffff;
-  padding: 10px 14px;
-  border: 2px solid var(--w-mint);
   border-radius: 8px;
   font-size: 14px;
   font-weight: 500;
 }
 
-.welcome-skip:focus {
-  top: 16px;
+.welcome-skip:focus-visible {
+  width: auto;
+  height: auto;
+  padding: 10px 14px;
+  border: 2px solid var(--w-mint);
+  overflow: visible;
+  white-space: normal;
+  clip-path: none;
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .weft-welcome a:focus-visible,
