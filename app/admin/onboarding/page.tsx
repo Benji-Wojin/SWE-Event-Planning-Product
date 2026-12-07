@@ -22,7 +22,10 @@ export default async function OnboardingPage({ searchParams }: {
     throw error;
   }
   return <AccountLayout title="Usage analytics">
-    <p className="mb-5 text-sm"><a href="/admin/onboarding/funnel" className="underline">View tutorial funnel</a></p>
+    <p className="mb-5 flex flex-wrap gap-4 text-sm">
+      <a href="/admin/onboarding/funnel" className="underline">View tutorial funnel</a>
+      <a href="/admin/tests" className="underline">Test suite</a>
+    </p>
     <OnboardingDashboard data={data} />
   </AccountLayout>;
 }
