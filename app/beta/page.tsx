@@ -10,5 +10,5 @@ export default async function BetaPage() {
   if (user && await hasBetaAccess(user)) redirect('/');
   const beta = privateBetaEnabled();
   if (!user && !beta) redirect('/');
-  return <PrivateBeta signedIn={!!user} domains={beta ? [] : allowedDomains()} />;
+  return <PrivateBeta signedIn={!!user} email={user?.email} domains={beta ? [] : allowedDomains()} />;
 }

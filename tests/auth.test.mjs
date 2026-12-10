@@ -119,6 +119,7 @@ test('only Google with a strictly verified email and stable subject may sign in'
     assert.equal(await callback({ account: { provider: 'google' }, profile: rejected }), false);
   }
   assert.equal(await callback({ account: { provider: 'other' }, profile: profile() }), false);
+  assert.equal(auth.getAuthOptions().providers[0].authorization.params.prompt, 'select_account');
 });
 
 test('session identity uses Google subject, never email as an ID or caller session updates', async () => {

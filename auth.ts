@@ -103,7 +103,7 @@ export function getAuthOptions(): NextAuthOptions {
     providers: [GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID || '',
       clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
-      authorization: { params: { scope: 'openid email profile' } },
+      authorization: { params: { scope: 'openid email profile', prompt: 'select_account' } },
       checks: ['pkce', 'state'],
     })],
     session: { strategy: 'jwt', maxAge: 7 * 24 * 60 * 60 },
@@ -130,8 +130,11 @@ export function getAuthOptions(): NextAuthOptions {
       },
     },
     logger: {
-      // Provider errors can contain sensitive request/token metadata.
-      error() { console.error('Weft authentication failed.'); },
+      // Log only the opaque NextAuth error code; never log provider tokens or request metadata.
+      error(code) {
+        const safeCode = typeof code === 'string' ? code.replace(/[^A-Za-z0-9_:-]/g, '').slice(0, 60) : 'unknown';
+        console.error('Weft authentication failed:', safeCode || 'unknown');
+      },
       warn() { console.warn('Weft authentication configuration warning.'); },
       debug() {},
     },

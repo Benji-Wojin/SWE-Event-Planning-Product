@@ -9,15 +9,16 @@ export const dynamic = 'force-dynamic';
 export const metadata = {title:'Sign in to Weft', robots:{index:false,follow:false}};
 
 export default async function SignInPage({ searchParams }: {
-  searchParams: Promise<{ return_to?: string; callbackUrl?: string; error?: string }>;
+  searchParams: Promise<{ return_to?: string; callbackUrl?: string; error?: string; switch?: string }>;
 }) {
   const params = await searchParams;
   const callback = typeof params.callbackUrl === 'string' ? safeAuthRedirect(params.callbackUrl) : '/';
   const returnTo = typeof params.return_to === 'string' ? safeRelativeReturnPath(params.return_to) : callback;
+  const switching = params.switch === '1';
   const configured = isAuthConfigured();
   const user = configured ? await getAuthenticatedUser() : null;
-  if (user && !await hasBetaAccess(user)) redirect('/beta');
-  if (user && !params.error) redirect(returnTo);
+  if (user && !params.error && !switching && !await hasBetaAccess(user)) redirect('/beta');
+  if (user && !params.error && !switching) redirect(returnTo);
   return <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-5 py-10 text-foreground">
     <header className="flex items-center justify-between gap-3">
       <a href="/" className="inline-flex items-center gap-2.5 text-xl font-semibold tracking-tight text-foreground">
@@ -35,6 +36,11 @@ export default async function SignInPage({ searchParams }: {
         <h1 id="weft-sign-in-heading" className="mb-2 text-2xl font-medium tracking-[-0.03em]">{configured ? 'Sign in to Weft' : 'Sign-in setup pending'}</h1>
         {configured ? <>
           <p className="mb-6 text-sm text-muted-foreground">Open your event plans, shared tasks, and invitations.</p>
+          {user && (
+            <p className="mb-4 break-all rounded-md border border-border/80 bg-background/70 px-3 py-2 text-xs text-muted-foreground">
+              Currently signed in as <span className="font-medium text-foreground">{user.email}</span>. Choose another Google account below.
+            </p>
+          )}
           {params.error && <p role="alert" className="mb-4 text-sm text-destructive">Sign-in didn’t finish. Use a verified Google account and try again.</p>}
           <SignInButton returnTo={returnTo} />
           <p className="mt-3 text-sm text-muted-foreground">Google verifies who you are. Signing in does not give Weft access to your Gmail inbox.</p>

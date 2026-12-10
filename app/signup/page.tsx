@@ -24,9 +24,9 @@ export default async function SignUpPage({
   const beta = privateBetaEnabled();
   const domains = allowedDomains();
   if (beta && (!user || !await hasBetaAccess(user)))
-    return <PrivateBeta signedIn={!!user} />;
+    return <PrivateBeta signedIn={!!user} email={user?.email} />;
   if (!beta && user && !await hasBetaAccess(user))
-    return <PrivateBeta signedIn domains={domains} />;
+    return <PrivateBeta signedIn email={user.email} domains={domains} />;
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-6 py-10">
       <header className="flex items-center justify-between">

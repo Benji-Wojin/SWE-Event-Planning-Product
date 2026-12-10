@@ -4,9 +4,11 @@ import { Welcome } from './welcome';
 
 export function PrivateBeta({
   signedIn = false,
+  email = '',
   domains = [],
 }: {
   signedIn?: boolean;
+  email?: string;
   domains?: readonly string[];
 }) {
   if (!signedIn) return <Welcome beta />;
@@ -30,6 +32,11 @@ export function PrivateBeta({
           <h1 className="text-3xl font-medium tracking-[-0.035em]">
             {domainRestricted ? 'Access restricted' : 'Private beta'}
           </h1>
+          {email && (
+            <p className="break-all rounded-md border border-border/80 bg-background/70 px-3 py-2 text-sm">
+              Signed in as <span className="font-medium">{email}</span>
+            </p>
+          )}
           <p className="text-muted-foreground">
             {domainRestricted
               ? `This account does not have access yet. Sign in with a ${domainList} account, or open an invitation from a project organizer.`
@@ -37,18 +44,32 @@ export function PrivateBeta({
                 ? 'This account does not have beta access yet.'
                 : 'Weft is currently available to approved testers.'}
           </p>
-          <a
-            className="inline-flex rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-transform duration-150 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none motion-reduce:active:scale-100"
-            href={
-              signedIn
-                ? domainRestricted
-                  ? '/signout-with-chatgpt?return_to=%2F'
-                  : '/signout-with-chatgpt?return_to=%2Fbeta'
-                : '/sign-in?return_to=%2F'
-            }
-          >
-            {signedIn ? 'Use another account' : 'Tester sign in'}
-          </a>
+          <div className="flex flex-wrap items-center gap-3">
+            {domainRestricted && (
+              <a
+                className="inline-flex rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-transform duration-150 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none motion-reduce:active:scale-100"
+                href="/sign-in?switch=1&return_to=%2F"
+              >
+                Switch Google account
+              </a>
+            )}
+            <a
+              className={
+                domainRestricted
+                  ? 'inline-flex rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-medium text-foreground transition-transform duration-150 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none motion-reduce:active:scale-100'
+                  : 'inline-flex rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-transform duration-150 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none motion-reduce:active:scale-100'
+              }
+              href={
+                signedIn
+                  ? domainRestricted
+                    ? '/signout-with-chatgpt?return_to=%2F'
+                    : '/signout-with-chatgpt?return_to=%2Fbeta'
+                  : '/sign-in?return_to=%2F'
+              }
+            >
+              {signedIn ? (domainRestricted ? 'Sign out' : 'Use another account') : 'Tester sign in'}
+            </a>
+          </div>
           <p className="text-sm text-muted-foreground">
             {domainRestricted ? 'Need access with another email? Email ' : 'To request access, email '}
             <a
