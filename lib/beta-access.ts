@@ -1,3 +1,11 @@
+/**
+ * Private beta admission gate (`WEFT_PRIVATE_BETA=true`).
+ *
+ * Admission order: (1) open when beta disabled, (2) app owner email, (3) existing `members` row,
+ * (4) `WEFT_BETA_EMAILS` allowlist, (5) live unexpired invitation created directly by the app owner.
+ *
+ * See: docs/design/auth-security-and-privacy.md
+ */
 import { env } from '@/lib/runtime';
 
 export const privateBetaEnabled = () => env.WEFT_PRIVATE_BETA === 'true';

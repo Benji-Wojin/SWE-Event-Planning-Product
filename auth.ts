@@ -1,3 +1,13 @@
+/**
+ * NextAuth authentication configuration and server-side session verification.
+ *
+ * Security invariants:
+ * - Identity comes exclusively from verified Google OAuth profiles (`email_verified === true`).
+ * - Signing in establishes identity only; project/app roles are resolved from Turso (`members`, `project_members`).
+ * - OAuth redirects and post-login return paths are strictly canonicalized to `NEXTAUTH_URL` to prevent open redirects.
+ *
+ * See: docs/design/auth-security-and-privacy.md
+ */
 import { getServerSession, type NextAuthOptions } from 'next-auth';
 import GoogleProvider from 'next-auth/providers/google';
 import { SIGN_IN_PATH } from '@/lib/auth-paths';
@@ -35,6 +45,7 @@ export function authOrigin(): string | null {
   }
 }
 
+/** Returns true only when canonical origin, >=32-char secret, and Google OAuth credentials are configured. */
 export function isAuthConfigured(): boolean {
   return Boolean(
     authOrigin() && process.env.NEXTAUTH_SECRET?.trim().length &&
@@ -43,6 +54,10 @@ export function isAuthConfigured(): boolean {
   );
 }
 
+/**
+ * Validates and normalizes an internal return path after sign-in/sign-out.
+ * Rejects protocol-relative URLs, control characters, backslashes, and auth loop endpoints.
+ */
 export function safeRelativeReturnPath(value: unknown): string {
   if (typeof value !== 'string' || value.length > 2048 ||
     !value.startsWith('/') || value.startsWith('//') || /[\\\u0000-\u001f\u007f]/.test(value)) return '/';
@@ -58,6 +73,7 @@ export function safeRelativeReturnPath(value: unknown): string {
   }
 }
 
+/** Coerces a NextAuth redirect target back onto the configured canonical origin. */
 export function safeAuthRedirect(value: string): string {
   const origin = authOrigin();
   if (!origin) return '/';
@@ -122,6 +138,7 @@ export function getAuthOptions(): NextAuthOptions {
   };
 }
 
+/** Reads the verified NextAuth JWT session and validates the stored Google identity shape. */
 export async function getAuthenticatedUser(): Promise<WeftUser | null> {
   if (!isAuthConfigured()) return null;
   try {

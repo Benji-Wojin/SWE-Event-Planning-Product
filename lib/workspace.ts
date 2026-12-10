@@ -1,3 +1,16 @@
+/**
+ * Server-side workspace persistence, roster hydration, and command-based CAS mutations.
+ *
+ * Persistence model:
+ * - Each project's state lives in `workspaces(id, data, revision)` and is replayed through
+ *   the shared `GatherStore` domain engine (`legacy/store.js` + `legacy/calendar.js` + `legacy/reschedule.js`).
+ * - Mutations (`mutateWorkspace`) validate action name + arity, enforce project-scoped RBAC,
+ *   and commit atomically with optimistic concurrency (`WHERE id = ? AND revision = ? AND <projectWriteAccess>`).
+ * - Successful task saves atomically increment `product_activity_daily`, `onboarding_first_tasks`,
+ *   and `guided_tutorial_events` (`task_created`) inside the same DB batch.
+ *
+ * See: docs/design/workspace-tasks-and-dependencies.md
+ */
 import { env } from '@/lib/runtime';
 import '@/legacy/calendar.js';
 import '@/legacy/reschedule.js';
@@ -9,6 +22,7 @@ import { firstTaskAfterSave } from './onboarding-milestones';
 import { taskActivityAfterSave } from './product-activity';
 import { tutorialCheckpointAfterTask } from './guided-tutorial-store';
 const api = (globalThis as any).GatherStore;
+/** Instantiates an in-memory `GatherStore` backed by a raw JSON workspace snapshot string. */
 export function model(data?: string, { realProject = false } = {}) {
   let raw = data || null;
   const store = api.createStore({
@@ -24,6 +38,7 @@ export function model(data?: string, { realProject = false } = {}) {
     throw new HttpError(503, 'The saved project could not be loaded. Your data has not been replaced.');
   return store;
 }
+/** Builds an empty version-3 workspace seeded with only the project organizer. */
 export function freshWorkspace(user: Awaited<ReturnType<typeof principal>>) {
   return model(JSON.stringify({
     version: 3,
@@ -33,6 +48,10 @@ export function freshWorkspace(user: Awaited<ReturnType<typeof principal>>) {
     tasks: [], messages: [], activity: [], memories: [], drafts: [], dismissed: [],
   }));
 }
+/**
+ * Loads a project's `workspaces` row, reconciles active/revoked `project_members` into the
+ * in-memory roster, and marks unbacked legacy sample teammates with `· example`.
+ */
 export async function loadWorkspace(
   user: Awaited<ReturnType<typeof principal>>,
   projectId = 'main',
@@ -75,6 +94,7 @@ export async function loadWorkspace(
   for (const member of state.members) if (member.id !== 'jack' && !roster.results.some((r:any)=>r.actor_id===member.id) && !member.role.includes('example')) member.role += ' · example';
   return { row, store: model(JSON.stringify(state), { realProject: true }) };
 }
+/** Produces the client-ready workspace payload (state, suggestions, revision, and caller identity). */
 export function snapshot(
   store: any,
   revision: number,

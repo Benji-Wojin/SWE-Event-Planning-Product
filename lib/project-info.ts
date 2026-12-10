@@ -1,3 +1,12 @@
+/**
+ * Encrypted project-scoped Event Info, Budget ledger, Guests/Date Poll, and Blob files.
+ *
+ * Stores project info payloads sealed at rest (`project_info` with integer CAS revision)
+ * and encrypts uploaded files with AES-256-GCM before writing to Vercel Private Blob
+ * (`MAX_FILE = 4 MB`, `MAX_STORAGE = 50 MB` per account tracked in `project_uploads`).
+ *
+ * See: docs/design/timeline-budget-info-and-wrapup.md
+ */
 import { env } from '@/lib/runtime';
 import '@/legacy/guests.js';
 import '@/legacy/budget.js';

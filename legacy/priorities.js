@@ -1,3 +1,10 @@
+/**
+ * Shared UMD task priority & "Suggested next" ranking engine (`globalThis.GatherPriorities`).
+ *
+ * Scores actionable tasks using due urgency, manual priority override, downstream dependency
+ * fan-out, and organizer verification / recovery state.
+ * See: docs/design/workspace-tasks-and-dependencies.md
+ */
 (function (root) {
   'use strict';
   const labels = { auto: 'Automatic', high: 'High', low: 'Low' };

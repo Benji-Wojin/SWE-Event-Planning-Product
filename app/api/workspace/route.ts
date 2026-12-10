@@ -1,3 +1,11 @@
+/**
+ * Core workspace state & mutation API (`/api/workspace?project=<id>`).
+ *
+ * - `GET`: loads and hydrates the project snapshot + `reminderScope`, re-checking project access.
+ * - `POST`: validates CSRF + JSON body via `body()` and commits a CAS workspace command via `mutateWorkspace()`.
+ *
+ * See: docs/design/workspace-tasks-and-dependencies.md
+ */
 import { body, json, principal, safe } from '@/lib/security';
 import { loadWorkspace, mutateWorkspace, snapshot } from '@/lib/workspace';
 import { projectUser, assertProjectAccess } from '@/lib/project-access';

@@ -1,3 +1,12 @@
+/**
+ * Build-time workspace asset assembler (`node scripts/prepare.mjs`).
+ *
+ * Transforms source files in `legacy/` into hosted, content-hashed assets inside
+ * `public/gather-assets/` plus `public/workspace.html` (served inside `/project`'s iframe).
+ * Always edit `legacy/` — never hand-edit generated files under `public/gather-assets/`.
+ *
+ * See: docs/design/architecture-overview.md
+ */
 import { readFileSync, writeFileSync as writePreparedFile, renameSync, mkdirSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 // Concurrent preparation and readers must never see an empty or partial asset,

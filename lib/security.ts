@@ -1,3 +1,13 @@
+/**
+ * Core HTTP security, CSRF verification, AES-256-GCM encryption, and principal resolution.
+ *
+ * Every mutating JSON API route passes through `safe()` + `body()` (which invokes `guard()`
+ * to verify same-origin `Origin`, custom `X-Gather-Request: 1` header, and `application/json`).
+ * Sensitive DB rows and uploaded files are sealed with AES-256-GCM + context-bound AAD so
+ * ciphertext cannot be transplanted across records, projects, or accounts.
+ *
+ * See: docs/design/auth-security-and-privacy.md
+ */
 import { env } from '@/lib/runtime';
 import { getChatGPTUser } from '@/app/chatgpt-auth';
 import { hasBetaAccess } from './beta-access';
@@ -14,6 +24,7 @@ export class HttpError extends Error {
     super(message);
   }
 }
+/** Returns a private, non-cacheable JSON response scoped by session cookie. */
 export function json(value: unknown, status = 200) {
   return Response.json(value, {
     status,
@@ -24,6 +35,7 @@ export function json(value: unknown, status = 200) {
     },
   });
 }
+/** Wraps an API handler so known `HttpError` messages surface cleanly while unexpected errors stay generic. */
 export async function safe(fn: () => Promise<Response>) {
   try {
     return await fn();
@@ -40,6 +52,7 @@ export async function safe(fn: () => Promise<Response>) {
     );
   }
 }
+/** Enforces CSRF protection for mutating JSON requests (canonical origin + custom header + JSON content type). */
 export function guard(request: Request) {
   if (
     request.headers.get('origin') !== env.GATHER_ORIGIN ||
@@ -51,6 +64,7 @@ export function guard(request: Request) {
       'Request verification failed. Reload Weft and try again.',
     );
 }
+/** Runs `guard()`, enforces payload byte cap, and parses a strict JSON object body (rejecting arrays/primitives). */
 export async function body(request: Request, limit = 50000) {
   guard(request);
   const raw = await request.text();
@@ -89,6 +103,7 @@ async function key() {
     ['encrypt', 'decrypt'],
   );
 }
+/** Encrypts JSON-serializable data using AES-256-GCM with AAD `context` (`<base64_iv>.<base64_ciphertext>`). */
 export async function seal(value: unknown, context: string) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const data = await crypto.subtle.encrypt(
@@ -98,6 +113,7 @@ export async function seal(value: unknown, context: string) {
   );
   return base64(iv) + '.' + base64(new Uint8Array(data));
 }
+/** Decrypts and parses ciphertext produced by `seal()`; fails if tampered or bound to a different AAD `context`. */
 export async function unseal(value: string, context: string): Promise<any> {
   const [iv, data] = value.split('.');
   return JSON.parse(
@@ -122,6 +138,11 @@ export async function sealFile(value: ArrayBuffer, context: string) {
 export async function unsealFile(value: ArrayBuffer, context: string) {
   return crypto.subtle.decrypt({name:'AES-GCM',iv:value.slice(0,12),additionalData:new TextEncoder().encode(context)},await key(),value.slice(12));
 }
+/**
+ * Resolves the authenticated, beta-admitted Weft member from the verified session.
+ * Auto-provisions only the configured `GATHER_OWNER_EMAIL` as global `admin` (`actorId: 'jack'`);
+ * all other users must sign up or accept a project invitation first.
+ */
 export async function principal() {
   const user = await getChatGPTUser();
   if (!user) throw new HttpError(401, 'Sign in to Weft to continue.');

@@ -1,3 +1,12 @@
+/**
+ * Multi-project listing and idempotent project creation.
+ *
+ * Project creation enforces per-account quotas (20 total / 5 per 24h; 100 for app owner),
+ * uses client-supplied UUID v4 `requestId` (`p_<requestId>`) for idempotent retries, and
+ * atomically records the FTUE `project_created` checkpoint when launched from the Guided Tutorial.
+ *
+ * See: docs/design/workspace-tasks-and-dependencies.md & docs/design/ftue-onboarding-and-metrics.md
+ */
 import { env } from '@/lib/runtime';
 import { HttpError, isAppOwner, principal } from './security';
 import { freshWorkspace } from './workspace';
@@ -11,6 +20,7 @@ type User = Awaited<ReturnType<typeof principal>>;
 export async function projectScope(user: User, request?: Request | string) {
   return (await projectUser(user,request)).projectId;
 }
+/** Returns all projects the user owns or actively belongs to, with open non-archived task counts. */
 export async function listProjects(user: User) {
   const rows = await env.DB.prepare(`SELECT w.id,w.data,
     CASE WHEN p.owner_id=? OR (w.id='main' AND EXISTS (SELECT 1 FROM members WHERE user_id=? AND actor_id='jack' AND role='admin')) THEN 1 ELSE 0 END AS is_owner
@@ -25,6 +35,10 @@ export async function listProjects(user: User) {
       isOwner: Number(row.is_owner) === 1 };
   });
 }
+/**
+ * Creates a new project + initial `workspaces` snapshot atomically inside a single DB batch.
+ * Enforces quota limits and, if `guidedTutorial: true`, verifies the `started` -> `project_created` FTUE transition.
+ */
 export async function createProject(user: User, input: any) {
   if (Object.keys(input).some(key => !['requestId', 'event', 'guidedTutorial'].includes(key)) ||
     (input.guidedTutorial !== undefined && input.guidedTutorial !== true) ||

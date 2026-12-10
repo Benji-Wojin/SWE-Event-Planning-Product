@@ -1,3 +1,13 @@
+/**
+ * Multi-project listing & creation API (`/api/projects`).
+ *
+ * - `GET`: returns owned/invited projects, Entry Point A `resumeGuide`, and Entry Point B
+ *   `invitedCreatorFtue` eligibility (true when the user belongs only to invited projects
+ *   and has not yet started the organizer guide).
+ * - `POST`: creates a new project + initial `workspaces` snapshot idempotently via `createProject()`.
+ *
+ * See: docs/design/ftue-onboarding-and-metrics.md
+ */
 import { body, json, principal, safe } from '@/lib/security';
 import { createProject, listProjects } from '@/lib/projects';
 import { readTutorialProgress } from '@/lib/guided-tutorial-store';

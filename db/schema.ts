@@ -1,3 +1,17 @@
+/**
+ * Canonical Drizzle SQLite/Turso schema for Weft (23 tables).
+ *
+ * Table domains:
+ * 1. Core workspaces & projects (`workspaces`, `projects`, `project_info`, `project_uploads`)
+ * 2. Accounts, RBAC & invitations (`members`, `project_members`, `project_invites`, `invitation_deliveries`, `invitation_send_attempts`)
+ * 3. FTUE & retention analytics (`guided_tutorial_events`, `onboarding_first_tasks`, `product_activity_daily`, `beta_reports`)
+ * 4. Encrypted organizer secrets & settings (`private_records`, `settings`)
+ * 5. AI planning & resource quotas (`plan_drafts`, `task_resources`, `resource_usage`)
+ * 6. Gated Gmail integration tables (`gmail_*`, `oauth_states`, `sender_oauth_states`, `mail_messages`)
+ *
+ * Sensitive payload columns are sealed at rest with AES-256-GCM via `lib/security.ts`.
+ * See: docs/design/architecture-overview.md
+ */
 import {
   sqliteTable,
   text,
@@ -12,6 +26,8 @@ export const betaReports = sqliteTable('beta_reports', {
   payload: text('payload').notNull(),
   createdAt: text('created_at').notNull(),
 }, table => [index('beta_reports_user_date').on(table.userId, table.createdAt)]);
+// ── Core workspaces, projects, and accounts ───────────────────────────────────
+/** Whole-project JSON snapshots persisted with integer compare-and-swap (`revision`). */
 export const workspaces = sqliteTable('workspaces', {
   id: text('id').primaryKey(),
   data: text('data').notNull(),
@@ -30,6 +46,7 @@ export const members = sqliteTable('members', {
   name: text('name').notNull(),
   role: text('role').notNull(),
 });
+// ── Onboarding FTUE funnel & daily retention counters ─────────────────────────
 export const onboardingFirstTasks = sqliteTable('onboarding_first_tasks', {
   userId: text('user_id').primaryKey().references(() => members.userId, { onDelete: 'cascade' }),
   createdAt: text('created_at').notNull(),
@@ -58,6 +75,7 @@ export const productActivityDaily = sqliteTable('product_activity_daily', {
   primaryKey({ columns: [table.userId, table.day] }),
   index('product_activity_day').on(table.day),
 ]);
+// ── Project membership, revocable invitations & encrypted event info ──────────
 export const projectMembers = sqliteTable('project_members', {
   id: text('id').primaryKey(),
   projectId: text('project_id').notNull(),
@@ -90,6 +108,7 @@ export const projectUploads = sqliteTable('project_uploads', {
   accountId: text('account_id').notNull(),
   size: integer('size').notNull(),
 }, table => [index('project_uploads_account').on(table.accountId)]);
+// ── Organizer-only encrypted vault, app settings & AI planning drafts ─────────
 export const privateRecords = sqliteTable('private_records', {
   id: text('id').primaryKey(),
   payload: text('payload').notNull(),
@@ -129,6 +148,7 @@ export const planDrafts = sqliteTable('plan_drafts', {
   startedAt: integer('started_at').notNull().default(0),
   payload: text('payload').notNull(),
 });
+// ── Gmail briefing & sender tables (hard-disabled when GMAIL_ENABLED = false) ─
 export const gmailConnections = sqliteTable('gmail_connections', {
   userId: text('user_id').primaryKey(),
   payload: text('payload').notNull(),

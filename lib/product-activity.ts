@@ -1,3 +1,11 @@
+/**
+ * Privacy-preserving daily retention & engagement counters (`product_activity_daily`).
+ *
+ * Records deduplicated app opens (max 1 per 30-minute UTC slot per account) and authoritative
+ * task creates/completions bound atomically to workspace CAS commits, excluding the app owner (`actor_id = 'jack'`).
+ *
+ * See: docs/design/ftue-onboarding-and-metrics.md
+ */
 import { env } from '@/lib/runtime';
 import { HttpError, isAppOwner, principal } from './security';
 
@@ -20,6 +28,7 @@ export function taskActivityAfterSave(userId: string, created: number, completed
 }
 
 type Daily = { day: string; active: number; opens: number; created: number; completed: number };
+/** Aggregates 14 consecutive UTC days of DAU, app opens, task counts, and rolling 7-day WAU for the app owner. */
 export async function readProductActivity(viewer: Awaited<ReturnType<typeof principal>>) {
   if (!isAppOwner(viewer)) throw new HttpError(403, 'Not found.');
   const { results } = await env.DB.prepare(`WITH RECURSIVE days(day) AS (

@@ -1,3 +1,16 @@
+/**
+ * Project team roster management and email-bound invitation lifecycle.
+ *
+ * Security invariants:
+ * - Invitation tokens are stored hashed (`SHA-256` in `token_hash`) and encrypted at rest
+ *   (`seal(..., 'invite:' + id)`) so raw secrets are never indexed in plaintext.
+ * - Pending invitation previews never disclose tokens, guest details, or the full team roster
+ *   prior to authenticated email-matched acceptance.
+ * - Revoking a teammate increments `project_members.revision` / sets `revoked_at`, immediately
+ *   blocking in-flight writes checked by `projectWriteAccess`.
+ *
+ * See: docs/design/auth-security-and-privacy.md
+ */
 import { env } from '@/lib/runtime';
 import { getChatGPTUser } from '@/app/chatgpt-auth';
 import { requireBetaAccess } from './security';
@@ -42,6 +55,7 @@ export type InviteView = {
 };
 export type PendingInvitation = { id: string; name: string; organizer: string; expiresAt: number };
 
+/** Lists unexpired, unrevoked invitations addressed to the signed-in user's verified email. */
 export async function pendingInvitations(user: Awaited<ReturnType<typeof principal>>): Promise<PendingInvitation[]> {
   // No tokens, guest information or team roster are disclosed before acceptance.
   const rows = await env.DB.prepare(`SELECT i.id,i.project_id,i.expires_at,w.data,m.name AS organizer
@@ -88,6 +102,7 @@ async function invitationLink(invite: Invite) {
   const { token } = await unseal(invite.payload, 'invite:' + invite.id);
   return '/join?invite=' + encodeURIComponent(token);
 }
+/** Organizer-only view of active teammates, pending invitations, and Resend/sender delivery states. */
 export async function readTeam(user: ProjectUser): Promise<TeamView> {
   organizer(user);
   const [members, invites] = await Promise.all([

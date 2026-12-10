@@ -1,3 +1,11 @@
+/**
+ * Owner-only onboarding activation rollup for `/admin/onboarding`.
+ *
+ * Tracks pseudonymous (`actor_id`) first-project and first-task milestones alongside 14-day
+ * DAU/WAU activity from `product_activity_daily`, excluding the app owner and any project/user PII.
+ *
+ * See: docs/design/ftue-onboarding-and-metrics.md
+ */
 import { env } from '@/lib/runtime';
 import { HttpError, isAppOwner, principal } from './security';
 import { readProductActivity } from './product-activity';
@@ -21,6 +29,7 @@ type MilestoneRow = {
   both: number;
 };
 
+/** Returns aggregate cohort activation counts, 14-day activity summary, and a cursor-paginated account table. */
 export async function readOnboardingMilestones(after?: string) {
   // Use the global principal. Project organizers must never get app-wide access.
   const viewer = await principal();

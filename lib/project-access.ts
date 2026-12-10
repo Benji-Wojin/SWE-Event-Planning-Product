@@ -1,3 +1,14 @@
+/**
+ * Project-scoped RBAC and membership-generation write guards.
+ *
+ * Security model:
+ * - Project owners always operate as `role: 'admin'` with project-local `actorId: 'jack'`.
+ * - Invited teammates operate as `role: 'member'` with their project-specific `actor_id` and `revision`.
+ * - Every mutating SQL statement binds `projectWriteAccess` + `accessArgs(user)` so revoking a member
+ *   immediately invalidates any in-flight writes, even if that member is later re-invited.
+ *
+ * See: docs/design/auth-security-and-privacy.md
+ */
 import { env } from '@/lib/runtime';
 import { HttpError, type principal } from './security';
 export type User = Awaited<ReturnType<typeof principal>>;
@@ -7,6 +18,7 @@ export type ProjectUser = User & {
   projectOwnerId: string;
 };
 
+/** Extracts and validates `?project=<id>` (`'main'` or `p_<uuid-v4>`), rejecting arbitrary storage keys. */
 export function projectIdFrom(request?: Request | string) {
   const id =
     typeof request === 'string'
@@ -34,6 +46,7 @@ export async function projectOwner(id: string): Promise<string | undefined> {
           .first<{ owner_id: string }>();
   return row?.owner_id;
 }
+/** Resolves the authenticated caller's project-scoped role and active membership revision (or throws 404). */
 export async function projectUser(
   user: User,
   request?: Request | string,

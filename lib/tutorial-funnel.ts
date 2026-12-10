@@ -1,3 +1,12 @@
+/**
+ * Owner-only FTUE funnel aggregation for `/admin/onboarding/funnel`.
+ *
+ * Computes two conversion funnels while excluding the app owner's own account and omitting PII:
+ * 1. Entry Point A (Organizer Guided Tutorial): all 14 `guided_tutorial_events` checkpoints (`TUTORIAL_VERSION = 1`).
+ * 2. Entry Point B (Invited Teammates): invitations created -> joined -> first task -> started Creator FTUE -> created own project.
+ *
+ * See: docs/design/ftue-onboarding-and-metrics.md
+ */
 import { env } from '@/lib/runtime';
 import { HttpError, isAppOwner, principal } from './security';
 import { nextTutorialMilestone, TUTORIAL_STEPS, TUTORIAL_VERSION, type TutorialCheckpoint } from './guided-tutorial';
@@ -13,6 +22,7 @@ type InvitedCounts = {
   teammates_created_own_project: number;
 };
 
+/** Reads paginated pseudonymous (`actor_id`) funnel progress and aggregate Entry Point A & B counts. */
 export async function readTutorialFunnel(after?: string) {
   const viewer = await principal();
   if (!isAppOwner(viewer)) throw new HttpError(403, 'Not found.');

@@ -1,3 +1,10 @@
+/**
+ * Account settings page (`/account`).
+ *
+ * Displays Google identity, sign-out controls, and either:
+ * - For the app owner (`isAppOwner`): private links to `/admin/onboarding` and `/admin/tests`.
+ * - For all other members: their pseudonymous `actorId` support code for onboarding troubleshooting.
+ */
 import { requireChatGPTUser } from '@/app/chatgpt-auth';
 import { AccountLayout } from '@/components/account-layout';
 import { AccountClient } from './account-client';

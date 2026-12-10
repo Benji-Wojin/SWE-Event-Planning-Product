@@ -1,3 +1,11 @@
+/**
+ * Shared UMD domain state engine (`globalThis.GatherStore`), loaded both in the browser
+ * workspace iframe and on the server via `lib/workspace.ts`.
+ *
+ * Owns task lifecycle transitions, dependency DAG cycle validation, completion reporting &
+ * verification, recovery requests, and deterministic state normalization.
+ * See: docs/design/workspace-tasks-and-dependencies.md
+ */
 (function (root, factory) {
   const api = factory();
   if (root) root.GatherStore = api;

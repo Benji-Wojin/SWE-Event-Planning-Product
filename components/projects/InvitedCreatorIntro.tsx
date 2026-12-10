@@ -1,3 +1,9 @@
+/**
+ * Simplified two-step Creator FTUE card rendered on `/projects` for invited teammates
+ * (Entry Point B) who have not yet created their own project.
+ *
+ * See: docs/ui-ux/interactive-flows-and-ftue.md
+ */
 import { Button, buttonVariants } from '@/components/ui/button';
 
 const creatorSteps = [

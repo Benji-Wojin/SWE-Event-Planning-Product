@@ -1,3 +1,12 @@
+/**
+ * Owner-only live test-suite runner API (`/api/admin/tests`).
+ *
+ * - `GET`: returns the 6-category test methodology catalog and repository test counts.
+ * - `POST`: executes live in-process checks (black-box, white-box, adversarial, unit,
+ *   subsystem, integration) without mutating production DB tables.
+ *
+ * Guarded by `requireOwnerForTests()` (strict global `isAppOwner`, never project-local admin).
+ */
 import { body, json, safe } from '@/lib/security';
 import {
   parseTestCategory,

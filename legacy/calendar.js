@@ -1,3 +1,10 @@
+/**
+ * Shared UMD event-local calendar & IANA timezone arithmetic (`globalThis.GatherCalendar`).
+ *
+ * Keeps event dates anchored to the event's timezone (never the viewer's local clock) and
+ * classifies wall-clock times across DST spring-forward/fall-back transitions (`unique`, `gap`, `ambiguous`).
+ * See: docs/design/timeline-budget-info-and-wrapup.md
+ */
 (function (root) {
   'use strict';
   // Dates are event-local calendar days. Elapsed durations still use timestamps.

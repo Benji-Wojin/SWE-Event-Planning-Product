@@ -1,3 +1,12 @@
+/**
+ * Owner-only live in-process verification harness powering `/admin/tests`.
+ *
+ * Executes isolated checks across all six software engineering test categories
+ * (unit, black-box, white-box, adversarial, subsystem, integration) against real
+ * production modules without writing to Turso or mutating user data.
+ *
+ * See: docs/design/ftue-onboarding-and-metrics.md
+ */
 import '@/legacy/calendar.js';
 import '@/legacy/reschedule.js';
 import '@/legacy/store.js';

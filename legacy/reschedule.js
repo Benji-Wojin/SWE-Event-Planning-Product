@@ -1,3 +1,10 @@
+/**
+ * Shared UMD "Move Event Plan" date-shifting engine (`globalThis.GatherReschedule`).
+ *
+ * Shifts calendar day keys by whole days across tasks and Event-Day timeline items while
+ * verifying DST validity (`uniqueLocalTime`) in the event's IANA timezone.
+ * See: docs/design/timeline-budget-info-and-wrapup.md
+ */
 (function(root) {
   'use strict';
   function validDay(value) {

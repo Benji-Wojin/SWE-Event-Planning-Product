@@ -1,5 +1,8 @@
 'use client';
-
+/**
+ * Interactive UI for `/admin/tests` allowing the app owner to inspect test methodology
+ * explanations and execute live verification checks per category or across all 6 categories.
+ */
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { accountRequest } from '@/lib/account-request';

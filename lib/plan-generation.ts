@@ -1,3 +1,13 @@
+/**
+ * Human-reviewed AI Plan Builder generation & validation (`POST /api/plan/*`).
+ *
+ * Calls Groq with structured prompts to produce event drafts (tasks, prerequisite links,
+ * Event-Day timeline slots, and budget estimates), sanitizing every date, dependency,
+ * and category against `GatherCalendar` and `planPrerequisiteLimit`. Drafts are stored in
+ * `plan_drafts` and never mutate a shared workspace until explicitly approved by a human.
+ *
+ * See: docs/design/ai-planning-and-release-policies.md
+ */
 import {
   GROQ_MODEL,
   GROQ_CHAT_URL,

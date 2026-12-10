@@ -1,4 +1,14 @@
 'use client';
+/**
+ * Client container for the `/projects` hub.
+ *
+ * Fetches owned & invited projects from `GET /api/projects`, tracks pending invitations,
+ * resumes an incomplete Entry Point A Guided Tutorial (`resumeGuide`), and presents the
+ * simplified Entry Point B Creator FTUE (`InvitedCreatorIntro`) on an invited teammate's
+ * first visit to All Projects (with per-account hashed localStorage dismissal).
+ *
+ * See: docs/ui-ux/interactive-flows-and-ftue.md
+ */
 import { useEffect, useRef, useState } from 'react';
 import { ProjectsHome, type GatherProject } from '@/components/projects/ProjectsHome';
 import type { TutorialResume } from '@/lib/guided-tutorial';
