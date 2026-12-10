@@ -21,6 +21,7 @@ import {completionFiles} from './completion-files';
 import { firstTaskAfterSave } from './onboarding-milestones';
 import { taskActivityAfterSave } from './product-activity';
 import { tutorialCheckpointAfterTask } from './guided-tutorial-store';
+import { notifyTaskAssignments, snapshotTaskOwners } from './task-assignment-email';
 const api = (globalThis as any).GatherStore;
 /** Instantiates an in-memory `GatherStore` backed by a raw JSON workspace snapshot string. */
 export function model(data?: string, { realProject = false } = {}) {
@@ -345,6 +346,7 @@ export async function mutateWorkspace(
     input.method === 'resolveHandoff' && input.args?.[2]?.action === 'create';
   const completesTask = ['updateTask', 'reportCompletion', 'verifyTask', 'applyMessage'].includes(input.method);
   const priorTasks: Map<string, boolean> | null = createsTask || completesTask ? store.taskCompletionStates() : null;
+  const beforeAssignmentOwners = snapshotTaskOwners(store.getState());
   const result = applyWorkspaceAction(store, user, input);
   // Count only tasks explicitly returned by the action, not side-effect tasks.
   const addedCount = createsTask ? (input.method==='addRelatedTasks' ? result : [result])
@@ -387,5 +389,14 @@ export async function mutateWorkspace(
       409,
       'Another tab saved first. Reload and review your update.',
     );
+  const afterState = store.getState();
+  await notifyTaskAssignments({
+    projectId,
+    revision: row.revision + 1,
+    eventName: afterState.event?.name || '',
+    actor: user,
+    beforeTasks: beforeAssignmentOwners,
+    afterTasks: snapshotTaskOwners(afterState),
+  });
   return snapshot(store, row.revision + 1, user, result);
 }

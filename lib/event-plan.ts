@@ -19,6 +19,7 @@ import {pastedChecklistTitles} from './pasted-checklist';
 import { demoPersona, loadDemo } from './demo';
 import { loadWorkspace } from './workspace';
 import { firstTaskAfterSave } from './onboarding-milestones';
+import { notifyTaskAssignments, snapshotTaskOwners } from './task-assignment-email';
 import { taskActivityAfterSave } from './product-activity';
 import { duplicateSuggestions, planSelection, planTaskSignature, unavailablePlanOwnerItems } from './plan-selection';
 import type { PlanReceiptTask } from './plan-receipt';
@@ -794,6 +795,7 @@ async function applyDraft(c: Context, input: any) {
   const selectedById = new Map(selected.map(item => [item.id, item]));
   const ids = new Map<string, string>();
   const createdIds: string[] = [];
+  const beforeAssignmentOwners = !c.demo ? snapshotTaskOwners(c.store.getState()) : [];
   let addedTasks = 0;
   try {
     // Create prerequisite proposals first so each new task can receive its
@@ -903,6 +905,16 @@ async function applyDraft(c: Context, input: any) {
         409,
         'Another update saved first. Your draft is still here; refresh and review it.',
       );
+  } else if (!c.demo) {
+    const afterState = c.store.getState();
+    await notifyTaskAssignments({
+      projectId: c.projectId,
+      revision: c.row.revision + 1,
+      eventName: afterState.event?.name || '',
+      actor: c.user,
+      beforeTasks: beforeAssignmentOwners,
+      afterTasks: snapshotTaskOwners(afterState),
+    });
   }
   return snapshot(c);
 }

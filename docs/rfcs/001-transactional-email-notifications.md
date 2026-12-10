@@ -1,6 +1,6 @@
 # RFC 001: Transactional Email Notifications & Digest Loops
 
-- **Status:** Proposed (Not Built)
+- **Status:** Partially Implemented — **Task Assignment Emails (`lib/task-assignment-email.ts`) + `/account` opt-out toggle are implemented**; daily digests, verification/recovery alerts, coalescing queue, quiet hours, and RFC 8058 one-click unsubscribe remain proposed.
 - **Author:** Weft Engineering
 - **Related Subsystems:** [Workspace, Tasks & Dependencies](../design/workspace-tasks-and-dependencies.md), [FTUE, Onboarding & Metrics](../design/ftue-onboarding-and-metrics.md), [Auth, Security & Privacy](../design/auth-security-and-privacy.md)
 - **Related Files:** `lib/invitation-delivery.ts`, `lib/invitation-email.ts`, `lib/notification-scope.ts`, `db/schema.ts`, `lib/runtime.ts`
