@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { getAuthenticatedUser, isAuthConfigured, safeAuthRedirect, safeRelativeReturnPath } from '@/auth';
 import { SignInButton } from './sign-in-button';
 import { PrivacyLinks } from '@/components/privacy-links';
-import { hasBetaAccess, privateBetaEnabled } from '@/lib/beta-access';
+import { allowedDomains, hasBetaAccess, privateBetaEnabled } from '@/lib/beta-access';
 import { ThemeToggle } from '@/components/theme-toggle';
 
 export const dynamic = 'force-dynamic';
@@ -38,7 +38,18 @@ export default async function SignInPage({ searchParams }: {
           {params.error && <p role="alert" className="mb-4 text-sm text-destructive">Sign-in didn’t finish. Use a verified Google account and try again.</p>}
           <SignInButton returnTo={returnTo} />
           <p className="mt-3 text-sm text-muted-foreground">Google verifies who you are. Signing in does not give Weft access to your Gmail inbox.</p>
-          {privateBetaEnabled() ? <p className="mt-5 text-sm text-muted-foreground">Access is limited to approved beta testers.</p> : <p className="mt-5 text-sm">New to Weft? <a className="underline underline-offset-4" href={'/signup?return_to=' + encodeURIComponent(returnTo)}>Create an account</a></p>}
+          {privateBetaEnabled() ? (
+            <p className="mt-5 text-sm text-muted-foreground">Access is limited to approved beta testers.</p>
+          ) : (
+            <>
+              <p className="mt-5 text-sm">New to Weft? <a className="underline underline-offset-4" href={'/signup?return_to=' + encodeURIComponent(returnTo)}>Create an account</a></p>
+              {allowedDomains().length > 0 && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Open to {allowedDomains().map(d => '@' + d).join(', ')} accounts and invited teammates.
+                </p>
+              )}
+            </>
+          )}
         </> : <p className="text-sm text-muted-foreground">The app owner needs to finish Google sign-in setup for this site. Your existing project data has not been moved or changed.</p>}
       </div>
     </section>

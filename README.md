@@ -131,7 +131,8 @@ Create `.env.local` in the repository root. All server environment access is cen
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Required | Google OAuth credentials (`openid email profile` scope) |
 | `GATHER_OWNER_EMAIL` | Recommended | Email auto-provisioned as global app owner (`actorId: 'jack'`, unlocks `/admin/onboarding` & `/admin/tests`) |
 | `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` | Required in prod | Turso libSQL connection string & auth token (omit locally to use local SQLite) |
-| `WEFT_PRIVATE_BETA` / `WEFT_BETA_EMAILS` | Optional | Set `WEFT_PRIVATE_BETA=true` to restrict sign-up to owner + comma-separated allowlist + owner invites |
+| `WEFT_PRIVATE_BETA` / `WEFT_BETA_EMAILS` | Optional | Set `WEFT_PRIVATE_BETA=true` to show the Private Beta landing wall and restrict access to owner + allowlist + owner invites |
+| `WEFT_ALLOWED_DOMAINS` | Optional | Comma-separated email domains (e.g. `nuevaschool.org`) granted self-service signup while keeping non-matching external accounts blocked unless invited or already registered |
 | `RESEND_API_KEY` / `RESEND_EMAIL_DOMAIN` | Optional | Enables outbound Resend email delivery for project invitations |
 | `BLOB_READ_WRITE_TOKEN` (or `BLOB_STORE_ID`) | Optional | Enables encrypted file uploads (<= 4 MB/file, 50 MB/account) via Vercel Private Blob |
 | `GROQ_API_KEY` | Optional | Enables AI draft generation in `/plan` (and `GROQ_WEB_SEARCH_ENABLED` for research drafts) |

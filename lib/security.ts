@@ -10,10 +10,15 @@
  */
 import { env } from '@/lib/runtime';
 import { getChatGPTUser } from '@/app/chatgpt-auth';
-import { hasBetaAccess } from './beta-access';
+import { allowedDomains, hasBetaAccess, privateBetaEnabled } from './beta-access';
 export async function requireBetaAccess(user: { userId: string; email: string }) {
-  if (!await hasBetaAccess(user))
-    throw new HttpError(403, 'Weft is in private beta. Contact support@weftplan.com to request access.');
+  if (!await hasBetaAccess(user)) {
+    const domains = allowedDomains();
+    const message = !privateBetaEnabled() && domains.length > 0
+      ? `Access is currently open to ${domains.map(d => '@' + d).join(', ')} accounts and invited teammates. Contact support@weftplan.com to request access.`
+      : 'Weft is in private beta. Contact support@weftplan.com to request access.';
+    throw new HttpError(403, message);
+  }
 }
 export class HttpError extends Error {
   constructor(

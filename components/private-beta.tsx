@@ -2,8 +2,16 @@ import { ThemeToggle } from './theme-toggle';
 import { PrivacyLinks } from './privacy-links';
 import { Welcome } from './welcome';
 
-export function PrivateBeta({ signedIn = false }: { signedIn?: boolean }) {
+export function PrivateBeta({
+  signedIn = false,
+  domains = [],
+}: {
+  signedIn?: boolean;
+  domains?: readonly string[];
+}) {
   if (!signedIn) return <Welcome beta />;
+  const domainRestricted = domains.length > 0;
+  const domainList = domains.map(d => '@' + d).join(', ');
   return (
     <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-7 px-6 py-10">
       <header className="flex items-center justify-between gap-3">
@@ -19,27 +27,37 @@ export function PrivateBeta({ signedIn = false }: { signedIn?: boolean }) {
       </header>
       <section className="rounded-[14px] border border-border bg-card p-1">
         <div className="space-y-5 rounded-[10px] bg-secondary/55 p-7">
-          <h1 className="text-3xl font-medium tracking-[-0.035em]">Private beta</h1>
+          <h1 className="text-3xl font-medium tracking-[-0.035em]">
+            {domainRestricted ? 'Access restricted' : 'Private beta'}
+          </h1>
           <p className="text-muted-foreground">
-            {signedIn
-              ? 'This account does not have beta access yet.'
-              : 'Weft is currently available to approved testers.'}
+            {domainRestricted
+              ? `This account does not have access yet. Sign in with a ${domainList} account, or open an invitation from a project organizer.`
+              : signedIn
+                ? 'This account does not have beta access yet.'
+                : 'Weft is currently available to approved testers.'}
           </p>
           <a
             className="inline-flex rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-transform duration-150 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none motion-reduce:active:scale-100"
             href={
               signedIn
-                ? '/signout-with-chatgpt?return_to=%2Fbeta'
+                ? domainRestricted
+                  ? '/signout-with-chatgpt?return_to=%2F'
+                  : '/signout-with-chatgpt?return_to=%2Fbeta'
                 : '/sign-in?return_to=%2F'
             }
           >
             {signedIn ? 'Use another account' : 'Tester sign in'}
           </a>
           <p className="text-sm text-muted-foreground">
-            To request access, email{' '}
+            {domainRestricted ? 'Need access with another email? Email ' : 'To request access, email '}
             <a
               className="break-all underline underline-offset-4"
-              href="mailto:support@weftplan.com?subject=Weft%20beta%20access"
+              href={
+                domainRestricted
+                  ? 'mailto:support@weftplan.com?subject=Weft%20access%20request'
+                  : 'mailto:support@weftplan.com?subject=Weft%20beta%20access'
+              }
             >
               support@weftplan.com
             </a>

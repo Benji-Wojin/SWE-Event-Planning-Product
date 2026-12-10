@@ -2659,6 +2659,73 @@ test('beta admission rejects stale invitations and invitations from other projec
   }
 });
 
+test('domain-scoped access admits exact @nuevaschool.org accounts and organizer-invited teammates while rejecting spoofed domains', async () => {
+  const previousMode = globalThis.__gatherEnv.WEFT_PRIVATE_BETA;
+  const previousList = globalThis.__gatherEnv.WEFT_BETA_EMAILS;
+  const previousDomains = globalThis.__gatherEnv.WEFT_ALLOWED_DOMAINS;
+  globalThis.__gatherEnv.WEFT_PRIVATE_BETA = 'false';
+  globalThis.__gatherEnv.WEFT_BETA_EMAILS = '';
+  globalThis.__gatherEnv.WEFT_ALLOWED_DOMAINS = ' @NuevaSchool.org, invalid-domain, * ';
+  try {
+    // Uninvited external and spoofed-domain accounts are rejected with 403 and no member row.
+    for (const [id, email] of [
+      ['ext-gmail', 'stranger@gmail.com'],
+      ['ext-suffix', 'attacker@evilnuevaschool.org'],
+      ['ext-subdomain', 'attacker@sub.nuevaschool.org'],
+      ['ext-trailing', 'attacker@nuevaschool.org.attacker.test'],
+      ['ext-double-at', 'a@nuevaschool.org@evil.test'],
+    ]) {
+      asTeammate(email, id);
+      const res = await signupApi.POST(request('/api/signup', {}));
+      assert.equal(res.status, 403, `expected 403 for ${email}`);
+      const payload = await res.json();
+      assert.match(payload.error, /@nuevaschool\.org/);
+      assert.doesNotMatch(payload.error, /private beta/i);
+      assert.equal(sqlite.prepare('SELECT 1 FROM members WHERE user_id=?').get(id), undefined);
+    }
+
+    // Verified @nuevaschool.org user can self-sign-up, create their own project, and invite an external teammate.
+    asTeammate('STUDENT@NuevaSchool.ORG', 'nueva-student-1');
+    assert.equal((await signupApi.POST(request('/api/signup', {}))).status, 200);
+    assert.equal((await security.principal()).role, 'member');
+    const createdProjectRes = await projectsApi.POST(request('/api/projects', { requestId: crypto.randomUUID(), event: { name: 'Nueva Spring Showcase' } }));
+    assert.equal(createdProjectRes.status, 201);
+    const nuevaProject = (await createdProjectRes.json()).id;
+    const inviteRes = await teamWrite(nuevaProject, { action: 'invite', email: 'parent-helper@gmail.com', requestId: crypto.randomUUID() });
+    assert.equal(inviteRes.status, 200);
+    const rawInvite = (await inviteRes.json()).invitations.find(item => item.email === 'parent-helper@gmail.com');
+    const externalInvite = { ...rawInvite, token: new URL(rawInvite.link, 'https://gather.example').searchParams.get('invite') };
+
+    // Wrong email cannot hijack the invite.
+    asTeammate('other-parent@gmail.com', 'other-parent-1');
+    assert.equal((await joinApi.GET(getRequest('/api/join?invite=' + externalInvite.token))).status, 403);
+    assert.equal((await joinApi.POST(request('/api/join', { token: externalInvite.token }))).status, 403);
+
+    // Invited external teammate is admitted via live organizer invitation and keeps access afterward.
+    asTeammate('parent-helper@gmail.com', 'parent-helper-1');
+    assert.equal((await joinApi.GET(getRequest('/api/join?invite=' + externalInvite.token))).status, 200);
+    assert.equal((await joinApi.POST(request('/api/join', { token: externalInvite.token }))).status, 200);
+    assert.equal((await realRead(nuevaProject)).status, 200);
+    assert.equal((await security.principal()).role, 'member');
+
+    // Revoked/expired external invitations no longer admit new uninvited accounts.
+    asTeammate('STUDENT@NuevaSchool.ORG', 'nueva-student-1');
+    const expiredRes = await teamWrite(nuevaProject, { action: 'invite', email: 'expired-guest@gmail.com', requestId: crypto.randomUUID() });
+    assert.equal(expiredRes.status, 200);
+    const rawExpired = (await expiredRes.json()).invitations.find(item => item.email === 'expired-guest@gmail.com');
+    const expiredInvite = { ...rawExpired, token: new URL(rawExpired.link, 'https://gather.example').searchParams.get('invite') };
+    sqlite.prepare('UPDATE project_invites SET expires_at=? WHERE id=?').run(Date.now() - 1000, expiredInvite.id);
+    asTeammate('expired-guest@gmail.com', 'expired-guest-1');
+    assert.equal((await joinApi.POST(request('/api/join', { token: expiredInvite.token }))).status, 403);
+    assert.equal(sqlite.prepare('SELECT 1 FROM members WHERE user_id=?').get('expired-guest-1'), undefined);
+  } finally {
+    globalThis.__gatherEnv.WEFT_PRIVATE_BETA = previousMode;
+    globalThis.__gatherEnv.WEFT_BETA_EMAILS = previousList;
+    globalThis.__gatherEnv.WEFT_ALLOWED_DOMAINS = previousDomains;
+    owner();
+  }
+});
+
 test('private starting plans',async t=>{
   await eventPlanTests({t,assert,sqlite,db,owner,request,security,planApi,planGeneration,newTeamProject,joinPerson,teamRead,teamWrite,realRead,workspace,demoRead,demoWrite});
 });

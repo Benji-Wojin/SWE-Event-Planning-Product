@@ -30,6 +30,11 @@ test('private-beta marketing preserves approval-only access, while signed-in den
   const denied = renderToStaticMarkup(createElement(PrivateBeta, { signedIn: true }));
   assert.match(denied, /This account does not have beta access yet/);
   assert.match(denied, /Use another account/); assert.doesNotMatch(denied, /Less chasing/);
+  const domainDenied = renderToStaticMarkup(createElement(PrivateBeta, { signedIn: true, domains: ['nuevaschool.org'] }));
+  assert.match(domainDenied, /Access restricted/);
+  assert.match(domainDenied, /@nuevaschool\.org/);
+  assert.match(domainDenied, /href="\/signout-with-chatgpt\?return_to=%2F"/);
+  assert.doesNotMatch(domainDenied, /Private beta/);
 });
 test('first-project introduction explains setup, tasks and then inviting teammates with no automatic actions', () => {
   const html = renderToStaticMarkup(createElement(FirstProjectIntro, { onCreate() {} }));

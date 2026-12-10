@@ -8,7 +8,7 @@ import { PrivacyLinks } from '@/components/privacy-links';
 import { SignInButton } from '../sign-in/sign-in-button';
 import { SIGN_IN_PATH } from '@/lib/auth-paths';
 import { CreateAccountButton } from './signup-client';
-import { hasBetaAccess, privateBetaEnabled } from '@/lib/beta-access';
+import { allowedDomains, hasBetaAccess, privateBetaEnabled } from '@/lib/beta-access';
 import { PrivateBeta } from '@/components/private-beta';
 
 export const dynamic = 'force-dynamic';
@@ -21,8 +21,12 @@ export default async function SignUpPage({
   const returnTo = safeRelativeReturnPath(params.return_to);
   const destination = returnTo.startsWith('/signup') ? '/' : returnTo;
   const user = await getAuthenticatedUser();
-  if (privateBetaEnabled() && (!user || !await hasBetaAccess(user)))
+  const beta = privateBetaEnabled();
+  const domains = allowedDomains();
+  if (beta && (!user || !await hasBetaAccess(user)))
     return <PrivateBeta signedIn={!!user} />;
+  if (!beta && user && !await hasBetaAccess(user))
+    return <PrivateBeta signedIn domains={domains} />;
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-6 py-10">
       <header className="flex items-center justify-between">
@@ -66,6 +70,11 @@ export default async function SignUpPage({
           Google verifies your identity. Signing up does not give Weft access to
           your Gmail inbox.
         </p>
+        {!beta && domains.length > 0 && (
+          <p className="text-xs text-muted-foreground">
+            Open to {domains.map(d => '@' + d).join(', ')} accounts and invited teammates.
+          </p>
+        )}
         {!user && (
           <p className="text-sm">
             Already have an account?{' '}

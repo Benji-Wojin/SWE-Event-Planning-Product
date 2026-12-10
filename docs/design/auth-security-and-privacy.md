@@ -33,8 +33,8 @@ sequenceDiagram
     NA-->>U: Signed HTTP-only JWT session (weftUser: google:<sub>)
     U->>CA: Request protected page (/project, /, /join)
     CA->>CA: Check isAuthConfigured() (fails closed if NEXTAUTH_SECRET weak/missing)
-    alt WEFT_PRIVATE_BETA=true
-        CA->>DB: Check GATHER_OWNER_EMAIL, WEFT_BETA_EMAILS, existing member, or active project_invites
+    alt WEFT_PRIVATE_BETA=true or WEFT_ALLOWED_DOMAINS set
+        CA->>DB: Check GATHER_OWNER_EMAIL, existing member, exact WEFT_ALLOWED_DOMAINS, WEFT_BETA_EMAILS, or active project_invites
         DB-->>CA: Not approved -> redirect /beta
     end
     CA-->>U: Verified identity passed to principal()
@@ -43,7 +43,9 @@ sequenceDiagram
 ### Key Implementation Rules
 - **Strict OAuth Validation (`auth.ts`):** Rejects unverified Google emails (`email_verified !== true`), non-boolean `'true'` strings, empty `sub`, or invalid email syntax. Also requires `NEXTAUTH_URL` to be a canonical HTTPS origin with no credentials, paths, query strings, or hash fragments (`authOrigin()`).
 - **Stable Account Creation (`lib/security.ts`):** First-time visitors complete `/signup`, which creates a `members` row binding `user_id = google:<sub>` to an immutable, non-PII `actor_id` (the app owner matching `GATHER_OWNER_EMAIL` receives `actor_id = 'jack'`, `role = 'admin'`).
-- **Private Beta Gate (`lib/beta-access.ts`):** When `WEFT_PRIVATE_BETA === 'true'`, access requires matching `GATHER_OWNER_EMAIL`, `WEFT_BETA_EMAILS`, an existing `members` record, or an unexpired, unrevoked invitation in `project_invites` (allowing owner-invited testers to accept `/join?invite=...` seamlessly).
+- **Access Gate (`lib/beta-access.ts`):** Supports two restriction modes:
+  - **Closed Private Beta (`WEFT_PRIVATE_BETA=true`):** Shows the Private Beta landing gate and requires matching `GATHER_OWNER_EMAIL`, `WEFT_BETA_EMAILS`, an existing `members` row, or a live invitation created by the app owner.
+  - **Domain-Scoped Access (`WEFT_ALLOWED_DOMAINS=nuevaschool.org`, `WEFT_PRIVATE_BETA=false`):** Displays the standard landing and sign-up flow (no Private Beta banner), admits any verified account whose exact email domain matches `WEFT_ALLOWED_DOMAINS` (never suffix or subdomain lookalikes), keeps existing `members` admitted, and allows external teammates invited by any active project organizer to accept `/join?invite=...` while rejecting uninvited external accounts (`403` / `/beta`).
 
 ---
 
