@@ -437,7 +437,7 @@ p { color: inherit; }
   color: var(--cta-ink);
   border-color: transparent;
 }
-.btn-primary:hover { background: var(--cta-bg); opacity: .88; box-shadow: none; }
+.btn-primary:hover { background: var(--cta-bg); border-color: transparent; opacity: .88; box-shadow: none; }
 .btn-secondary {
   border-color: var(--line);
   color: var(--ink);
@@ -1287,6 +1287,60 @@ button.task-title:hover { color: var(--green); }
 .workload-fill { background: var(--green); border-radius: 999px; }
 
 .schedule-panel { padding: 18px 20px; }
+.panel.empty-plan {
+  padding: 28px 30px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--white) 0%, color-mix(in srgb, var(--warm) 38%, var(--white)) 100%);
+  box-shadow: 0 1px 2px rgb(15 23 42 / .04), 0 8px 24px rgb(15 23 42 / .03);
+}
+:root[data-theme="dark"] .panel.empty-plan {
+  background: linear-gradient(180deg, #151b27 0%, #121722 100%);
+  border-color: #252e3f;
+  box-shadow: 0 1px 0 rgb(255 255 255 / .04) inset;
+}
+.panel.empty-plan .section-title {
+  margin: 0 0 8px;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -.02em;
+  color: var(--ink);
+}
+.panel.empty-plan > p {
+  margin: 0;
+  font-size: .925rem;
+  line-height: 1.6;
+  color: color-mix(in srgb, var(--ink) 76%, var(--muted));
+  max-width: 60ch;
+}
+.panel.empty-plan .form-actions {
+  margin-top: 22px;
+  gap: 10px;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+.panel.empty-plan .btn {
+  padding: 0 18px;
+  border-radius: 9px;
+  font-size: .875rem;
+  font-weight: 500;
+}
+.panel.empty-plan > p.muted {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: .8125rem;
+  line-height: 1.55;
+  color: var(--muted);
+  max-width: 62ch;
+}
+:root[data-theme="dark"] .panel.empty-plan > p.muted {
+  border-top-color: #222a3a;
+}
+.panel.private-panel { padding: 26px 28px; }
+.panel.booking-card { padding: 22px 24px; }
+.panel.organizer-review { padding-bottom: 18px; }
+.panel.budget-reference { padding: 18px 20px; }
+.panel.notice { padding: 18px 20px; }
 .schedule-row {
   border-radius: 9px;
   border: 1px solid var(--line);
@@ -1492,6 +1546,8 @@ button.task-title:hover { color: var(--green); }
 
 @media (max-width: 600px) {
   .page-wrap { padding: 18px 14px 40px; }
+  .panel.empty-plan { padding: 20px 18px; }
+  .panel.private-panel, .panel.booking-card { padding: 20px 18px; }
   .workspace-guide, .workspace-handoff { width: calc(100% - 28px); }
   .stat-card { min-height: 78px; padding: 12px 14px; }
   .panel-heading { padding: 10px 14px; }

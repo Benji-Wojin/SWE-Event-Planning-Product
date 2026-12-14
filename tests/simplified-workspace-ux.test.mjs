@@ -51,7 +51,7 @@ test('sidebar collapses to 6 primary views plus a More tools disclosure with All
     assert.match(moreMatch[1], /<summary>More tools<\/summary>/);
     const secondaryViews = [...moreMatch[1].matchAll(/data-view="([^"]+)"/g)].map(m => m[1]);
     assert.deepEqual(secondaryViews, ['updates', 'details', 'memory', 'inbox']);
-    assert.match(moreMatch[1], /data-action="thought-partner"/);
+    assert.doesNotMatch(moreMatch[1], /data-action="thought-partner"/);
   }
   assert.match(preparedHtml, /<div class="sidebar-header">[\s\S]*?<a class="sidebar-all-projects" href="\/" target="_top">All projects<\/a>/);
   assert.match(preparedHtml, /<details class="nav-more" id="navMore">[\s\S]*?<a class="nav-item project-setup-link" href="\/setup" target="_top">/);

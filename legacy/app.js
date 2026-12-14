@@ -699,7 +699,7 @@
         <section class="panel"><div class="panel-heading"><div><h2 class="section-title">Recently completed</h2></div><button class="text-button" data-action="task-filter" data-filter="done">All completed ${icon('arrow')}</button></div><div class="mini-feed">${done.slice(0,3).map(t=>`<article class="feed-item">${avatar(t.completedBy)}<div class="feed-copy"><button class="task-title" data-action="task" data-id="${h(t.id)}">${h(t.title)}</button><p>${h(completionText(t))}</p><time class="feed-time">${timeLabel(t.completedAt)}</time></div><span class="status-badge status-done">${icon('done')} Done</span></article>`).join('') || empty('No completed tasks.','')}</div></section>
         `:''}
       </div><aside class="stack">
-        <section class="ai-panel planning-assistant" id="thoughtPartner"><span class="eyebrow">SUGGESTIONS</span><h2>What’s next?</h2>${window.GatherMode&&isOrganizer()?'<div id="planningSidebarSlot"></div>':'<p class="muted">The organizer can enable automatic AI suggestions. Ask Weft is coming soon. You can still create tasks manually when teammate task creation is enabled.</p>'}<div class="planning-checks-heading"><h3>Automatic checks</h3><span>Rules · not AI</span></div><div id="overviewSuggestions">${suggestions.slice(0,2).map(insightMarkup).join('') || '<p class="muted">No automatic checks right now.</p>'}</div><button class="text-button" data-action="thought-partner">All checks (<span data-suggestion-count>${suggestions.length}</span>) ${icon('arrow')}</button></section>
+        <section class="ai-panel planning-assistant" id="thoughtPartner"${window.GatherMode&&isOrganizer()?'':' hidden'}><span class="eyebrow">SUGGESTIONS</span><h2>What’s next?</h2>${window.GatherMode&&isOrganizer()?'<div id="planningSidebarSlot"></div>':''}</section>
         <section class="panel email-preview" id="overviewEmail"${emails.length?'':' hidden'}><div class="panel-heading"><div><h2 class="section-title">Email briefing</h2></div></div>${GatherInbox.conversations(s).filter(g=>g.pending.length).slice(0,2).map(g=>{const b=GatherInbox.briefing(g,s),m=b.message;return `<button class="email-item" data-action="source" data-id="${h(m.id)}"><span class="email-icon">${icon('mail')}</span><span class="email-copy"><strong>${h(g.title)}</strong><span class="briefing-summary-preview">${h(m.sender)}: ${h(b.summary)}</span></span>${icon('arrow')}</button>`;}).join('') || '<p class="notice">No emails to review.</p>'}<button class="text-button" data-view="inbox">Open email briefing ${icon('arrow')}</button></section>
       </aside></div>
       <section class="panel section-gap" id="overviewActivity"${taskCount||s.activity.length?'':' hidden'}><div class="panel-heading"><div><h2 class="section-title">Recent activity</h2></div><button class="text-button" data-view="updates">All updates ${icon('arrow')}</button></div><div class="mini-feed">${s.activity.slice(0,3).map(a=>activityItem(a,taskIds,true)).join('')}</div></section>`;
@@ -1679,7 +1679,7 @@
     $('.breadcrumb > span').textContent=s.event.name;
     $('#taskNavCount').textContent=s.tasks.filter(t=>!t.archivedAt&&t.status!=='done').length;
     $('#inboxNavCount').textContent=pending(s).length;
-    $('#aiNavCount').textContent=store.getSuggestions().length;
+    const aiNavCount=$('#aiNavCount');if(aiNavCount)aiNavCount.textContent=store.getSuggestions().length;
     $('#storageWarning').hidden=s.persistence!=='unavailable';
     $('#breadcrumbCurrent').textContent=labels[ui.view];
     $$('.nav-item[data-view]').forEach(button=>{button.classList.toggle('active',button.dataset.view===ui.view);button.setAttribute('aria-current',button.dataset.view===ui.view?'page':'false');});
@@ -4678,7 +4678,7 @@
   }
   function refreshSuggestionSurfaces() {
     const suggestions=store.getSuggestions();
-    $('#aiNavCount').textContent=suggestions.length;
+    const aiNavCount=$('#aiNavCount');if(aiNavCount)aiNavCount.textContent=suggestions.length;
     $$('[data-suggestion-count]').forEach(node=>{node.textContent=suggestions.length;});
     const active=document.activeElement,scroll=$('#dialog').scrollTop;
     let replacedFocus=false;

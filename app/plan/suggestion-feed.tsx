@@ -398,7 +398,7 @@ export function SuggestionFeed({ query }: { query: string }) {
       )}
       {!data.configured && (
         <p role="status" className="text-sm">
-          AI isn’t configured. Automatic checks below still work.
+          AI suggestions aren’t configured right now.
         </p>
       )}
       {approval && (

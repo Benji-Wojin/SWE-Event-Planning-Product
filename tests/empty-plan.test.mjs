@@ -94,7 +94,7 @@ test('the first task follows setup and guide in the header without replacing rea
   assert.match(tag(main,'overviewMain'),/\bhidden\b/);
   assert.doesNotMatch(main,/emptyPlanHeading|Needs attention|Recently completed/);
   assert.match(region(html,'thoughtPartner'),/id="planningSidebarSlot"/);
-  assert.match(region(html,'overviewSuggestions'),/Review the short timeline/);
+  assert.doesNotMatch(html,/Automatic checks|overviewSuggestions|All checks/);
   const email=region(html,'overviewEmail');
   assert.match(email,/data-action="source" data-id="fixture-mail"/);
   assert.match(email,/Vendor timing.*Fictional supplier: Access begins at noon\./);
