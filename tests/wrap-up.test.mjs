@@ -184,8 +184,10 @@ test('reusable checklist keeps selection through search, guards copying, and fal
   vm.runInContext(code,context);
   context.reuseChecklistDialog();assert.equal(opened,undefined);
   organizer=true;context.reuseChecklistDialog();assert.match(opened,/Choose reusable tasks/);
+  assert.match(opened,/0 of 2 selected\./);
   assert.equal(button['aria-disabled'],'true');assert.equal(preview.value,'');
   controls[0].checked=true;context.syncReuseChecklist();
+  assert.equal(status.textContent,'1 of 2 selected.');
   assert.equal(edits[0].hidden,false);assert.equal(edits[1].hidden,true);
   knownFloor=1;await context.copyReuseChecklist();
   assert.equal(preview.value,'');assert.match(warning.textContent,/shared plan changed/);assert.deepEqual(actions,[]);

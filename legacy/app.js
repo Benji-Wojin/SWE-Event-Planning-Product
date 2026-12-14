@@ -4357,8 +4357,9 @@
     controls.forEach((control,index)=>{if(edits[index])edits[index].hidden=!control.checked;});
     draft.text=GatherWrapUp.reusableChecklist(draft.rows,picked.map(control=>({index:Number(control.value),title:titles[Number(control.value)]?.value})));
     controls.forEach(control=>{control.disabled=!control.checked&&picked.length>=GatherWrapUp.reuseLimit;});
-    const count=$('#reuseChecklistCount');
-    const text=picked.length+' of '+GatherWrapUp.reuseLimit+' selected.'+(picked.length&&!draft.text?' Each selected title needs 1 to 180 characters. Clear the search to see all selected titles.':
+    const count=$('#reuseChecklistCount'),total=draft.rows.length;
+    const capNote=total>GatherWrapUp.reuseLimit?' (up to '+GatherWrapUp.reuseLimit+')':'';
+    const text=picked.length+' of '+total+' selected'+capNote+'.'+(picked.length&&!draft.text?' Each selected title needs 1 to 180 characters. Clear the search to see all selected titles.':
       picked.length>=GatherWrapUp.reuseLimit?' Clear a selection to choose another.':'');
     if(count&&count.textContent!==text)count.textContent=text;
     updateReuseChecklistWarning();
