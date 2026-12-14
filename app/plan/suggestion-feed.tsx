@@ -382,10 +382,13 @@ export function SuggestionFeed({ query }: { query: string }) {
           </Button>
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground">
-          AI suggestions · review before adding{' '}
+        <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-2.5">
+          <p className="text-xs text-muted-foreground">
+            AI suggestions · review before adding
+          </p>
           <button
-            className="underline"
+            type="button"
+            className="shrink-0 rounded-md px-2 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-50"
             disabled={busy}
             onClick={() => {
               remember(consentKey, null);
@@ -394,66 +397,87 @@ export function SuggestionFeed({ query }: { query: string }) {
           >
             Turn off
           </button>
-        </p>
+        </div>
       )}
       {!data.configured && (
-        <p role="status" className="text-sm">
+        <p
+          role="status"
+          className="rounded-lg border border-border/80 bg-secondary/35 px-3 py-2.5 text-xs text-muted-foreground"
+        >
           AI suggestions aren’t configured right now.
         </p>
       )}
       {approval && (
-        <section aria-label="Check suggestion approval" className="space-y-2 rounded-lg border p-3 text-sm">
-          <p className="font-medium">{approval.kind==='conflict'?'This approval needs a fresh review':'Adding this task was not confirmed'}</p>
-          <p>Checking the saved result won’t add tasks or use AI.</p>
-          {error && <p role="alert">{error}</p>}
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" className="min-h-11" disabled={busy} onClick={()=>checkApproval(approval)}>
+        <section aria-label="Check suggestion approval" className="space-y-2 rounded-[10px] border border-border bg-secondary/40 p-3.5 text-sm">
+          <p className="font-medium text-foreground">{approval.kind==='conflict'?'This approval needs a fresh review':'Adding this task was not confirmed'}</p>
+          <p className="text-xs leading-relaxed text-muted-foreground">Checking the saved result won’t add tasks or use AI.</p>
+          {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Button type="button" size="sm" className="min-h-11" disabled={busy} onClick={()=>checkApproval(approval)}>
               {approval.kind==='conflict'?'Refresh before adding':'Check what was added'}
             </Button>
-            <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={()=>checkApproval(approval,true)}>
+            <Button type="button" variant="outline" size="sm" className="min-h-11" disabled={busy} onClick={()=>checkApproval(approval,true)}>
               Reload saved suggestions
             </Button>
           </div>
         </section>
       )}
-      {approvalNotice && <p role="status" className="text-sm">{approvalNotice}</p>}
+      {approvalNotice && (
+        <p role="status" className="rounded-lg border border-border/80 bg-secondary/35 px-3 py-2.5 text-xs leading-relaxed text-foreground">
+          {approvalNotice}
+        </p>
+      )}
       {!approval && (error || data.issue) && (
-        <div>
-          <p role="alert" className="text-sm">
+        <div className="space-y-2 rounded-[10px] border border-destructive/35 bg-destructive/10 p-3">
+          <p role="alert" className="text-xs leading-relaxed text-foreground">
             {error || data.issue} Reload the project to check the saved result
             before retrying.
           </p>
-          <button
-            className="text-xs underline"
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
             disabled={busy}
             onClick={() => void reload()}
           >
             Reload suggestions
-          </button>
+          </Button>
         </div>
       )}
       {working && (
-        <p role="status" className="text-sm">
-          Checking your plan…
-        </p>
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-lg border border-border/80 bg-secondary/35 px-3 py-2.5 text-xs text-muted-foreground"
+        >
+          <span
+            aria-hidden="true"
+            className="size-1.5 animate-pulse rounded-full bg-primary"
+          />
+          <span>Checking your plan…</span>
+        </div>
       )}
       {!approval && data.contextChanged && (
-        <div className="space-y-2" role="status">
-          <p className="text-xs">
+        <div className="space-y-2.5 rounded-[10px] border border-border bg-secondary/40 p-3" role="status">
+          <p className="text-xs leading-relaxed text-muted-foreground">
             Your plan changed. Refresh these suggestions before adding tasks.
             Refreshing uses an AI attempt.
           </p>
           {enabled && data.configured ? (
-            <Button disabled={locked} onClick={() => void generate(true)}>
+            <Button size="sm" disabled={locked} onClick={() => void generate(true)}>
               Refresh changed suggestions
             </Button>
           ) : !enabled ? (
-            <p className="text-xs">Enable automatic suggestions above to refresh with AI.</p>
+            <p className="text-xs text-muted-foreground">Enable automatic suggestions above to refresh with AI.</p>
           ) : null}
         </div>
       )}
       {data.receipt && (
-        <p role="status" tabIndex={-1} ref={receiptHeading} className="text-sm">
+        <p
+          role="status"
+          tabIndex={-1}
+          ref={receiptHeading}
+          className="rounded-lg border border-primary/25 bg-accent/60 px-3 py-2.5 text-xs leading-relaxed text-accent-foreground"
+        >
           {confirmedApproval&&matchesApproval(data,confirmedApproval)
             ? 'Task added · still to do. Refresh suggestions to review other ideas.'
             : 'These saved suggestions were already applied. Check the project for the added tasks.'}
@@ -476,9 +500,9 @@ export function SuggestionFeed({ query }: { query: string }) {
           !!review.duplicates.size;
         return (
           <article key={item.id} className="suggestion-card space-y-2">
-            <h3 className="font-medium text-sm">{item.title}</h3>
-            <p className="text-sm text-muted-foreground">{item.note}</p>
-            <p className="text-xs text-muted-foreground">
+            <h3 className="text-[13.5px] font-semibold leading-snug text-foreground">{item.title}</h3>
+            <p className="text-xs leading-relaxed text-muted-foreground">{item.note}</p>
+            <p className="text-[11px] leading-relaxed text-muted-foreground/85">
               {item.category} · Unassigned ·{' '}
               {item.kind === 'activity' ? 'Activity' : 'Task'}
               {item.dueDate ? ' · Due ' + item.dueDate : ''}
@@ -489,18 +513,19 @@ export function SuggestionFeed({ query }: { query: string }) {
                 : ''}
               {item.location ? ' · ' + item.location : ''} · Added as incomplete
             </p>
-            <div className="flex gap-3 items-center">
+            <div className="flex items-center gap-2 pt-0.5">
               {!data.contextChanged && (complex ? !approval && (
                 <a className="suggestion-review-link" target="_top" href={'/plan?' + query}>
                   Review &amp; add
                 </a>
               ) : (
-                <Button disabled={locked} onClick={() => add(item.id)}>
+                <Button size="sm" disabled={locked} onClick={() => add(item.id)}>
                   Add task
                 </Button>
               ))}
               <button
-                className="text-xs underline"
+                type="button"
+                className="rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-50"
                 disabled={locked}
                 onClick={() => {
                   const ids = [...dismissed, item.id];
@@ -512,7 +537,7 @@ export function SuggestionFeed({ query }: { query: string }) {
               </button>
             </div>
             {complex && !data.contextChanged && (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-[11px] text-muted-foreground">
                 Review links &amp; duplicates before adding this task.
               </p>
             )}
@@ -520,22 +545,96 @@ export function SuggestionFeed({ query }: { query: string }) {
         );
       })}
       {!locked && !cards.length && !data.receipt && data.draft && (
-        <p role="status" className="text-sm">
-          No more suggestions right now.
-        </p>
+        <div className="space-y-2.5 rounded-[10px] border border-dashed border-border/80 bg-secondary/25 px-3.5 py-3">
+          <div className="space-y-0.5">
+            <p role="status" className="text-[13px] font-medium text-foreground">
+              No more suggestions right now.
+            </p>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Your plan looks covered for now — refresh after adding or changing tasks.
+            </p>
+          </div>
+          {enabled && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full justify-center"
+              onClick={() => void generate(true)}
+            >
+              Refresh suggestions
+            </Button>
+          )}
+        </div>
       )}
-      {data.draft?.questions?.map((question: string, index: number) => (
-        <p key={index} className="text-xs">
-          To consider: {question}
-        </p>
-      ))}
-      {enabled && !locked && (
-        <button
-          className="text-xs underline"
+      {!!data.draft?.questions?.length && (
+        <div className="space-y-2 rounded-[10px] border border-border/80 bg-secondary/30 p-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Questions to consider
+            </h3>
+            <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
+              {data.draft.questions.length}
+            </span>
+          </div>
+          <ul className="divide-y divide-border/60">
+            {data.draft.questions.slice(0, 3).map((question: string, index: number) => (
+              <li
+                key={index}
+                className="py-2 text-xs leading-relaxed text-foreground/90 first:pt-0.5 last:pb-0.5"
+              >
+                {question}
+              </li>
+            ))}
+          </ul>
+          {data.draft.questions.length > 3 && (
+            <details className="group border-t border-border/60 pt-2">
+              <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-medium text-muted-foreground select-none hover:text-foreground [&::-webkit-details-marker]:hidden">
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 12 12"
+                  fill="none"
+                  aria-hidden="true"
+                  className="shrink-0 transition-transform duration-150 group-open:rotate-90"
+                >
+                  <path
+                    d="M4.5 2.5L8 6L4.5 9.5"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <span>
+                  Show {data.draft.questions.length - 3} more{' '}
+                  {data.draft.questions.length - 3 === 1 ? 'question' : 'questions'}
+                </span>
+              </summary>
+              <ul className="mt-1.5 divide-y divide-border/60">
+                {data.draft.questions.slice(3).map((question: string, index: number) => (
+                  <li
+                    key={index + 3}
+                    className="py-2 text-xs leading-relaxed text-foreground/90 last:pb-0.5"
+                  >
+                    {question}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
+      )}
+      {enabled && !locked && (!!cards.length || !!data.receipt || !data.draft) && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="w-full justify-center"
           onClick={() => void generate(true)}
         >
           Refresh suggestions
-        </button>
+        </Button>
       )}
     </section>
   );

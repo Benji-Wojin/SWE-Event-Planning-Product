@@ -41,7 +41,34 @@ type Context = {
   budgetWorkspaceRevision?: number;
   organizerWrite?: boolean;
 };
-type Info = { guests: any[]; files: any[]; receipts: any[]; budget?: any; datePolls?: DatePoll[] };
+type EventDetailsNotes = {
+  venueNotes: string;
+  parkingAccess: string;
+  dressCode: string;
+  generalNotes: string;
+  updatedAt: string;
+  updatedBy: string;
+  updatedName: string;
+};
+type Info = {
+  guests: any[];
+  files: any[];
+  receipts: any[];
+  budget?: any;
+  datePolls?: DatePoll[];
+  details?: EventDetailsNotes;
+};
+function emptyDetails(): EventDetailsNotes {
+  return {
+    venueNotes: '',
+    parkingAccess: '',
+    dressCode: '',
+    generalNotes: '',
+    updatedAt: '',
+    updatedBy: '',
+    updatedName: '',
+  };
+}
 export async function infoContext(request: Request): Promise<Context> {
   const params = new URL(request.url).searchParams;
   if (params.get('demo') === '1') {
@@ -152,6 +179,7 @@ export function infoSnapshot(context: Context, state: Info, revision: number) {
     uploadsAvailable: !!env.BUCKET,
     budget: state.budget || budgetModel.initial(),
     datePolls: state.datePolls || [],
+    details: state.details || emptyDetails(),
   };
 }
 export async function readInfo(context: Context) {
@@ -176,6 +204,15 @@ function text(value: unknown, max: number) {
   )
     throw new HttpError(400, 'Invalid text field.');
   return value.trim();
+}
+function multilineText(value: unknown, max: number) {
+  if (
+    typeof value !== 'string' ||
+    value.length > max ||
+    /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value)
+  )
+    throw new HttpError(400, 'Invalid notes field.');
+  return value.replace(/\r\n?/g, '\n').trim();
 }
 async function digest(value: BufferSource) {
   return Array.from(
@@ -280,6 +317,7 @@ export async function mutateInfo(context: Context, input: any) {
     createDatePoll: ['poll'],
     respondDatePoll: ['id', 'answers'],
     closeDatePoll: ['id', 'closed'],
+    eventNotes: ['notes'],
   };
   if (!Object.hasOwn(allowed, input.action))
     throw new HttpError(400, 'Choose a valid event info action.');
@@ -289,6 +327,8 @@ export async function mutateInfo(context: Context, input: any) {
     throw new HttpError(403, 'Only the organizer can edit the event budget.');
   const pollAdmin = input.action === 'createDatePoll' || input.action === 'closeDatePoll';
   if (pollAdmin && !context.admin) throw new HttpError(403, 'Only the organizer can create or close date polls.');
+  if (input.action === 'eventNotes' && !context.admin)
+    throw new HttpError(403, 'Only the organizer can edit shared event and venue notes.');
   const { state, revision } = await load(context);
   if (input.action === 'preview') {
     checkRevision(input.revision, revision);
@@ -388,6 +428,17 @@ export async function mutateInfo(context: Context, input: any) {
       throw new HttpError(400, (error as Error).message);
     }
     context.organizerWrite = pollAdmin;
+  }
+  if (input.action === 'eventNotes') {
+    keys(input.notes, ['venueNotes', 'parkingAccess', 'dressCode', 'generalNotes']);
+    state.details = {
+      venueNotes: multilineText(input.notes.venueNotes ?? '', 3000),
+      parkingAccess: multilineText(input.notes.parkingAccess ?? '', 1500),
+      dressCode: multilineText(input.notes.dressCode ?? '', 400),
+      generalNotes: multilineText(input.notes.generalNotes ?? '', 3000),
+      ...audit,
+    };
+    context.organizerWrite = true;
   }
   if (input.action === 'add' || input.action === 'edit') {
     const guest = normalizeGuest(input.guest),

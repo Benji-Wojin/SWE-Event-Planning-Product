@@ -45,6 +45,107 @@
       h(new Date(record.updatedAt).toLocaleDateString());
     const availability = { available:'Can attend', maybe:'Maybe', unavailable:'Cannot attend' };
     const dateLabel = date => new Date(date+'T12:00:00Z').toLocaleDateString(undefined,{weekday:'short',year:'numeric',month:'short',day:'numeric',timeZone:'UTC'});
+    const formatNote = value => h(value).replace(/\n/g, '<br>');
+    function eventOverviewMarkup(summary) {
+      const ev = getWorkspace?.()?.event || null;
+      const details = state?.details || {};
+      const notes = [
+        ['Venue & setup notes', details.venueNotes],
+        ['Parking, entrance & accessibility', details.parkingAccess],
+        ['Dress code / what to bring', details.dressCode],
+        ['General event notes', details.generalNotes],
+      ].filter(([, value]) => typeof value === 'string' && value.trim());
+      if (!ev && !notes.length && !state?.identity?.admin) return '';
+      const isHosted = Boolean(root.GatherMode && !root.GatherMode.demo);
+      const settingsHref = isHosted
+        ? '/setup?project=' + encodeURIComponent(root.GatherMode.projectId || 'main')
+        : '';
+      const eventDateText = ev?.date && /^\d{4}-\d{2}-\d{2}$/.test(ev.date)
+        ? dateLabel(ev.date)
+        : 'Date not set yet';
+      const cateringText = ev?.cateringDeadline && /^\d{4}-\d{2}-\d{2}$/.test(ev.cateringDeadline)
+        ? dateLabel(ev.cateringDeadline)
+        : '';
+      const guestExpected = Number(ev?.guestCount) || 0;
+      const dietaryPending = Number(ev?.dietaryOutstanding) || 0;
+      const settingSummary = [
+        ev ? (ev.outdoor ? 'Outdoors' : 'Indoors') : '',
+        ev?.transportNeeded ? 'Organized transport' : '',
+      ].filter(Boolean).join(' · ');
+      const factsHtml = ev ? `<div class="event-facts-grid">
+        <div class="event-fact">
+          <span class="event-fact-label">Event date</span>
+          <strong class="event-fact-value">${h(eventDateText)}</strong>
+          <span class="event-fact-meta">${h(ev.timeZone || 'Time zone not set')}</span>
+        </div>
+        <div class="event-fact">
+          <span class="event-fact-label">Venue / location</span>
+          <strong class="event-fact-value">${h(ev.location?.trim() || 'Location not set yet')}</strong>
+          <span class="event-fact-meta">${h(settingSummary || 'Venue details in Project settings')}</span>
+        </div>
+        <div class="event-fact">
+          <span class="event-fact-label">Expected guests</span>
+          <strong class="event-fact-value">${guestExpected ? h(guestExpected + ' expected') : 'Not set yet'}</strong>
+          <span class="event-fact-meta">${h(summary.total + ' on guest list' + (summary.attending ? ' · ' + summary.attending + ' attending' : '') + (dietaryPending ? ' · ' + dietaryPending + ' dietary pending' : ''))}</span>
+        </div>
+        <div class="event-fact">
+          <span class="event-fact-label">${cateringText ? 'Catering cutoff' : 'Logistics'}</span>
+          <strong class="event-fact-value">${h(cateringText || (ev.outdoor ? 'Outdoor setup' : 'Indoor setup'))}</strong>
+          <span class="event-fact-meta">${h(cateringText ? (settingSummary || 'Catering deadline') : (ev.transportNeeded ? 'Organized transport needed' : 'No organized transport'))}</span>
+        </div>
+      </div>` : '';
+      const notesHtml = notes.length
+        ? `<div class="event-notes-grid">${notes.map(([label, value]) => `<div class="event-note-block"><h3>${h(label)}</h3><p>${formatNote(value)}</p></div>`).join('')}</div>${details.updatedAt ? `<p class="event-notes-meta muted">Updated by ${stamp(details)}</p>` : ''}`
+        : `<div class="event-notes-empty"><p class="muted">${state.identity.admin ? 'Add venue instructions, parking/access info, dress code, or shared team notes so nobody has to dig through group chats.' : 'No venue or event notes have been added yet.'}</p>${state.identity.admin ? '<button type="button" class="btn btn-secondary btn-small" data-info-edit-notes>Add venue &amp; event notes</button>' : ''}</div>`;
+      return `<section class="panel event-details-card" aria-labelledby="eventDetailsHeading">
+        <div class="panel-heading">
+          <div><h2 class="section-title" id="eventDetailsHeading">Event details &amp; venue notes</h2></div>
+          ${state.identity.admin ? `<div class="event-details-actions"><button type="button" class="btn btn-secondary btn-small" data-info-edit-notes>${notes.length ? 'Edit notes' : 'Add notes'}</button>${settingsHref ? `<a class="btn btn-secondary btn-small" href="${h(settingsHref)}" target="_top">Edit event settings</a>` : ''}</div>` : ''}
+        </div>
+        ${factsHtml}
+        <div class="event-notes-section">${notesHtml}</div>
+      </section>`;
+    }
+    function notesDialog() {
+      if (!state?.identity?.admin) return;
+      const details = state.details || {};
+      const revision = state.revision,
+        requestId = crypto.randomUUID();
+      openDialog(
+        'Venue & event notes',
+        `<form id="eventNotesForm">
+          <label class="field">Venue &amp; setup notes<textarea name="venueNotes" rows="3" maxlength="3000" placeholder="Room name, load-in doors, AV/Wi-Fi info, setup rules…">${h(details.venueNotes || '')}</textarea></label>
+          <label class="field section-gap">Parking, entrance &amp; accessibility<textarea name="parkingAccess" rows="2" maxlength="1500" placeholder="Parking lot, transit stop, check-in entrance, step-free access…">${h(details.parkingAccess || '')}</textarea></label>
+          <label class="field section-gap">Dress code / what to bring<input name="dressCode" maxlength="400" placeholder="e.g. Smart casual · bring student ID or jacket for outdoors" value="${h(details.dressCode || '')}"></label>
+          <label class="field section-gap">General event notes<textarea name="generalNotes" rows="3" maxlength="3000" placeholder="Shared logistics, rainy-day backup plan, or day-of contacts for the team…">${h(details.generalNotes || '')}</textarea></label>
+          <p class="notice section-gap">Visible to everyone on this project. Keep private booking codes or contracts in Private details instead.</p>
+          <div class="form-actions"><button class="btn btn-primary" type="submit">Save notes</button></div>
+        </form>`,
+        '',
+        false,
+        'info',
+      );
+      const form = document.getElementById('eventNotesForm');
+      form.addEventListener('submit', (event) => {
+        const data = new FormData(form);
+        return submit(form, event, () =>
+          save(
+            {
+              action: 'eventNotes',
+              notes: {
+                venueNotes: String(data.get('venueNotes') || ''),
+                parkingAccess: String(data.get('parkingAccess') || ''),
+                dressCode: String(data.get('dressCode') || ''),
+                generalNotes: String(data.get('generalNotes') || ''),
+              },
+              revision,
+              requestId,
+            },
+            'Event & venue notes saved.',
+          ),
+        );
+      });
+    }
     function datePollMarkup() {
       const polls=state.datePolls||[];
       return `<div class="page-heading"><h1>Date availability</h1><div class="header-actions"><button class="btn btn-secondary btn-small" data-info-refresh>Refresh</button>${state.identity.admin?'<button class="btn btn-primary" data-info-new-poll>Propose dates</button>':''}</div></div><div class="filter-tabs" role="group" aria-label="Event info views"><button class="filter-tab" aria-pressed="false" data-info-tab="guests">Guest list</button><button class="filter-tab" aria-pressed="false" data-info-tab="files">Files</button><button class="filter-tab active" aria-pressed="true" data-info-tab="dates">Date availability</button></div><p class="notice">Project-team planning only. Your name and availability responses are visible to project members. This is not a guest RSVP, booking or commitment. No event date, activity time or task changes automatically, and no messages are sent.</p><p class="muted">Only the organizer proposes dates and closes or reopens polls. Each person can change only their own response. Recorded responses may include former project members; missing responses are not a “cannot attend”.</p><div class="availability-polls">${polls.map(poll=>`<section class="panel"><div class="panel-heading"><h2>${h(poll.title)}</h2><span class="chip">${poll.closedAt?'Closed':'Open'}</span></div><p>Dates in ${h(poll.timeZone)} · ${poll.responses.length} recorded response${poll.responses.length===1?'':'s'}</p><p class="muted">Proposed by ${h(poll.createdName)} · ${h(new Date(poll.createdAt).toLocaleDateString())}. Date options stay fixed; propose another poll if they need to change.</p><ul class="availability-dates">${poll.dates.map(date=>{
@@ -223,7 +324,7 @@
       const guests=tab==='guests'?rows():[];
       const expanded=new Set([...(host.querySelectorAll?.('details[data-info-responses][open]')||[])].map(el=>el.dataset.infoResponses));
       if(tab==='dates') host.innerHTML=datePollMarkup();
-      else host.innerHTML = `<div class="page-heading"><h1>Event info</h1><div class="header-actions"><button class="btn btn-secondary btn-small" data-info-refresh>Refresh</button>${tab === 'guests' && !archived ? '<button class="btn btn-secondary" data-info-import>Import CSV</button><button class="btn btn-primary" data-info-add>Add guest</button>' : tab === 'files' && !archived && state.uploadsAvailable === true ? '<button class="btn btn-primary" data-info-upload>Upload file</button>' : ''}</div></div><section class="panel"><div class="toolbar"><div class="filter-tabs" role="group" aria-label="Event info views">${[
+      else host.innerHTML = `<div class="page-heading"><h1>Event info</h1><div class="header-actions"><button class="btn btn-secondary btn-small" data-info-refresh>Refresh</button>${tab === 'guests' && !archived ? '<button class="btn btn-secondary" data-info-import>Import CSV</button><button class="btn btn-primary" data-info-add>Add guest</button>' : tab === 'files' && !archived && state.uploadsAvailable === true ? '<button class="btn btn-primary" data-info-upload>Upload file</button>' : ''}</div></div>${eventOverviewMarkup(summary)}<section class="panel"><div class="toolbar"><div class="filter-tabs" role="group" aria-label="Event info views">${[
         ['guests', 'Guest list'],
         ['files', 'Files'],
         ['dates', 'Date availability'],
@@ -898,6 +999,7 @@
           render();
         }
         if (el.hasAttribute('data-info-add')) guestDialog();
+        if (el.hasAttribute('data-info-edit-notes')) notesDialog();
         if (el.dataset.infoGuest || el.dataset.infoArrival) {
           // Pointer clicks do not focus buttons in every browser. Give the
           // dialog the exact opener, even for two guests with the same name.
