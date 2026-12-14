@@ -299,8 +299,29 @@
     function newPollDialog() {
       if(!state.identity.admin)return;
       const zone=getWorkspace?.()?.event?.timeZone||Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const commonZones=[
+        ['America/Los_Angeles','Pacific Time — Los Angeles, San Francisco'],
+        ['America/Denver','Mountain Time — Denver'],
+        ['America/Phoenix','Mountain Time (no DST) — Phoenix'],
+        ['America/Chicago','Central Time — Chicago, Austin'],
+        ['America/New_York','Eastern Time — New York, Boston'],
+        ['America/Anchorage','Alaska Time — Anchorage'],
+        ['Pacific/Honolulu','Hawaii Time — Honolulu'],
+        ['Europe/London','London (GMT/BST)'],
+        ['Europe/Paris','Paris, Berlin, Madrid (CET)'],
+        ['Asia/Kolkata','India — Mumbai, Bengaluru (IST)'],
+        ['Asia/Singapore','Singapore, Hong Kong (SGT)'],
+        ['Asia/Tokyo','Tokyo (JST)'],
+        ['Australia/Sydney','Sydney (AET)'],
+        ['UTC','UTC — Coordinated Universal Time'],
+      ];
+      const commonIds=new Set(commonZones.map(([id])=>id));
+      const extraZones=(typeof Intl.supportedValuesOf==='function'?Intl.supportedValuesOf('timeZone'):[])
+        .filter(id=>!commonIds.has(id));
+      if(zone&&!commonIds.has(zone)&&!extraZones.includes(zone))extraZones.unshift(zone);
+      const zoneSelect=`<select name="timeZone" required><optgroup label="Common time zones">${commonZones.map(([id,label])=>`<option value="${h(id)}"${zone===id?' selected':''}>${h(label)}</option>`).join('')}</optgroup><optgroup label="All time zones">${extraZones.map(id=>`<option value="${h(id)}"${zone===id?' selected':''}>${h(id.replace(/_/g,' '))}</option>`).join('')}</optgroup></select>`;
       const option=index=>`<label class="field" for="poll-option-${index}">Proposed date ${index}<input id="poll-option-${index}" name="date" type="date" ${index<=2?'required':''}></label>`;
-      const form=pollForm('Propose event dates',`<label class="field">Poll title<input name="title" required maxlength="160"></label><label class="field section-gap">Dates are in this time zone<input name="timeZone" value="${h(zone)}" required maxlength="100"></label><p class="muted">Choose 2–12 different dates. Leave extra rows blank. These options will stay fixed so saved responses keep their meaning.</p><div data-poll-options class="form-grid">${option(1)+option(2)}</div><button class="text-button section-gap" type="button" data-poll-add-date>Add another date</button>`,data=>({action:'createDatePoll',poll:{title:data.get('title'),timeZone:data.get('timeZone'),dates:data.getAll('date').filter(Boolean)}}),'Date options saved. No event date was changed.');
+      const form=pollForm('Propose event dates',`<label class="field">Poll title<input name="title" required maxlength="160"></label><label class="field section-gap">Dates are in this time zone${zoneSelect}</label><p class="muted">Choose 2–12 different dates. Leave extra rows blank. These options will stay fixed so saved responses keep their meaning.</p><div data-poll-options class="form-grid">${option(1)+option(2)}</div><button class="text-button section-gap" type="button" data-poll-add-date>Add another date</button>`,data=>({action:'createDatePoll',poll:{title:data.get('title'),timeZone:data.get('timeZone'),dates:data.getAll('date').filter(Boolean)}}),'Date options saved. No event date was changed.');
       let count=2;
       const add=form.querySelector('[data-poll-add-date]');
       add.addEventListener('click',()=>{

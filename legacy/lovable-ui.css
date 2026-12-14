@@ -1502,6 +1502,55 @@ button.task-title:hover { color: var(--green); }
   .change-table { font-size: .8125rem; }
 }
 
+/* Polished native date & date-time inputs across workspace forms and modals */
+input[type="date"],
+input[type="datetime-local"] {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  color-scheme: light;
+  transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+
+input[type="date"]:hover,
+input[type="datetime-local"]:hover {
+  border-color: var(--border-strong, var(--ink-muted));
+}
+
+input[type="date"]:focus-visible,
+input[type="datetime-local"]:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  padding: 4px;
+  margin-right: -2px;
+  border-radius: 6px;
+  opacity: .72;
+  transition: opacity .15s ease, background-color .15s ease;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator:hover,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+:root[data-theme="dark"] input[type="date"],
+:root[data-theme="dark"] input[type="datetime-local"] {
+  color-scheme: dark;
+  background: var(--surface-elevated, var(--surface));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dialog, .dialog-backdrop[data-dialog-kind="task"] .dialog, .btn, .nav-item, .nav-item::before, .sidebar-all-projects, .nav-more > summary, .nav-more > summary::before, .theme-toggle-track, .theme-toggle-track::after, .map-task, .next-up-suggestions summary::before, .status-select, .quick-add-form {
     animation: none;

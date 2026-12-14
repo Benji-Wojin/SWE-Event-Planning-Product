@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -819,9 +820,18 @@ export function PlanReview({ query, embedded = false, guided = false, receiptTas
         )}
       </p>
       <div className="grid gap-4 sm:grid-cols-3">
+        <div className="space-y-2">
+          <Label htmlFor="brief-endDate">Last day (optional)</Label>
+          <DatePicker
+            id="brief-endDate"
+            value={brief.endDate}
+            minDate={data.event.date || undefined}
+            placeholder="Pick an end date"
+            onChange={(value) => updateBrief('endDate', value)}
+          />
+        </div>
         {(
           [
-            ['endDate', 'Last day (optional)', 'date'],
             ['startTime', 'Daily start (optional)', 'time'],
             ['endTime', 'Daily end (optional)', 'time'],
           ] as const
@@ -831,11 +841,6 @@ export function PlanReview({ query, embedded = false, guided = false, receiptTas
             <Input
               id={'brief-' + key}
               type={type}
-              min={
-                key === 'endDate'
-                  ? data.event.date || undefined
-                  : undefined
-              }
               value={brief[key]}
               onChange={(e) => updateBrief(key, e.target.value)}
             />

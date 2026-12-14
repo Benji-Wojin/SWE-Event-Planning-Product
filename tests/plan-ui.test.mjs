@@ -35,7 +35,7 @@ before(async () => {
                 ? 'export const useState=(v)=>globalThis.__planHooks.useState(v),useRef=(v)=>globalThis.__planHooks.useRef(v),useEffect=(f,d)=>globalThis.__planHooks.useEffect(f,d);'
                 : args.path === 'react/jsx-runtime'
                   ? 'export const jsx=(type,props)=>({type,props}),jsxs=jsx,Fragment="fragment";'
-                  : 'export const Button="button",Input="input",Textarea="textarea",Label="label",NativeSelect="select",Card="article",CardContent="div";',
+                  : 'export const Button="button",Input="input",DatePicker="date-picker",Textarea="textarea",Label="label",NativeSelect="select",Card="article",CardContent="div";',
           }));
         },
       },

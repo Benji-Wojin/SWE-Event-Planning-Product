@@ -5,10 +5,17 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Card, CardContent } from '@/components/ui/card';
 import { GuideStage } from '@/components/guide-stage';
 import { readReminderPreference, writeReminderPreference } from '@/legacy/notifications.cjs';
 import { planTaskHref, workspaceTaskId } from '@/lib/workspace-task-link';
+import {
+  buildTimeZoneOptions,
+  detectLocalTimeZone,
+  filterTimeZoneOptions,
+  friendlyTimeZoneName,
+} from '@/lib/time-zones';
 
 type Details = {
   name: string; date: string; location: string; timeZone: string; guestCount: string;
@@ -52,8 +59,10 @@ export function ProjectSetup({ projectId, guided = false, scheduleTask = '', res
   const [conflict, setConflict] = useState(false), [busy, setBusy] = useState(false);
   const [createdId, setCreatedId] = useState('');
   const [reminderNotice, setReminderNotice] = useState('');
+  const [zoneSearchOpen, setZoneSearchOpen] = useState(false);
+  const [zoneQuery, setZoneQuery] = useState('');
   const createdHeading = useRef<HTMLHeadingElement>(null);
-  const timeZoneInput = useRef<HTMLInputElement>(null);
+  const timeZoneInput = useRef<HTMLSelectElement>(null);
   const pending = useRef(false), leaving = useRef(false), errorBox = useRef<HTMLParagraphElement>(null);
   const dirty = Boolean(form && JSON.stringify(form) !== initial);
   const activity = isNew ? undefined : untimedScheduleTask(project, scheduleTask);
@@ -169,10 +178,21 @@ export function ProjectSetup({ projectId, guided = false, scheduleTask = '', res
   </section>;
   const textField = (name: 'name' | 'date' | 'location' | 'guestCount' | 'dietaryOutstanding' | 'cateringDeadline', label: string, type = 'text', maxLength?: number) => <div className="space-y-2">
     <Label htmlFor={'setup-' + name}>{label}</Label>
-    <Input id={'setup-' + name} name={name} type={type} value={form[name]} onChange={e => update(name, e.target.value)}
-      required={name === 'name'} maxLength={maxLength} min={type === 'number' ? 0 : undefined} max={type === 'number' ? 100000 : undefined}
-      placeholder={guided && name === 'name' ? 'e.g. Spring dance or team off-site' : undefined}
-      step={type === 'number' ? 1 : undefined} className="h-11 text-base md:text-base" />
+    {type === 'date' ? (
+      <DatePicker
+        id={'setup-' + name}
+        name={name}
+        value={form[name]}
+        onChange={value => update(name, value)}
+        placeholder={name === 'date' ? 'Pick an event date' : 'Pick a cutoff date'}
+        disabled={busy}
+      />
+    ) : (
+      <Input id={'setup-' + name} name={name} type={type} value={form[name]} onChange={e => update(name, e.target.value)}
+        required={name === 'name'} maxLength={maxLength} min={type === 'number' ? 0 : undefined} max={type === 'number' ? 100000 : undefined}
+        placeholder={guided && name === 'name' ? 'e.g. Spring dance or team off-site' : undefined}
+        step={type === 'number' ? 1 : undefined} className="h-11 text-base md:text-base" />
+    )}
   </div>;
   const eventOptions = <>
     <div className="grid gap-6 sm:grid-cols-2">
@@ -185,6 +205,14 @@ export function ProjectSetup({ projectId, guided = false, scheduleTask = '', res
       <div className="flex items-center justify-between gap-4"><Label htmlFor="setup-transportNeeded">Organized transport needed</Label><Switch id="setup-transportNeeded" checked={form.transportNeeded} onCheckedChange={checked => update('transportNeeded', checked)} /></div>
     </div>
   </>;
+  const localZone = detectLocalTimeZone();
+  const timeZoneReference = /^\d{4}-\d{2}-\d{2}$/.test(form.date) ? new Date(form.date + 'T12:00:00Z') : new Date();
+  const timeZoneOptions = buildTimeZoneOptions(form.timeZone, timeZoneReference);
+  const matchingZones = zoneQuery.trim() ? filterTimeZoneOptions(timeZoneOptions, zoneQuery).slice(0, 8) : [];
+  const groupedZones = (['US & Canada', 'International', 'All time zones'] as const).map(group => ({
+    group,
+    items: timeZoneOptions.filter(option => option.group === group),
+  })).filter(section => section.items.length > 0);
   return <>
     <form onSubmit={save} aria-busy={busy}>
       {errorMessage}
@@ -201,11 +229,81 @@ export function ProjectSetup({ projectId, guided = false, scheduleTask = '', res
           <legend className="sr-only">Event details</legend>
           {textField('name', 'Event name', 'text', 160)}
           <div className="space-y-2">
-            <Label htmlFor="setup-timeZone">Event time zone</Label>
-            <Input ref={timeZoneInput} id="setup-timeZone" name="timeZone" list="event-time-zones" required maxLength={100}
-              aria-describedby={activity ? 'setup-time-zone-help setup-schedule-return' : 'setup-time-zone-help'} value={form.timeZone}
-              placeholder="America/Los_Angeles" onChange={e => update('timeZone', e.target.value)} className="h-11 text-base md:text-base" />
-            <datalist id="event-time-zones">{['UTC',...Intl.supportedValuesOf('timeZone')].map(zone=><option key={zone} value={zone} />)}</datalist>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label htmlFor="setup-timeZone">Event time zone</Label>
+              {localZone && form.timeZone !== localZone && (
+                <button
+                  type="button"
+                  onClick={() => { update('timeZone', localZone); setZoneQuery(''); setZoneSearchOpen(false); }}
+                  className="text-xs font-medium text-primary underline underline-offset-4 hover:opacity-80"
+                >
+                  Use my time zone ({friendlyTimeZoneName(localZone)})
+                </button>
+              )}
+            </div>
+            <select
+              ref={timeZoneInput}
+              id="setup-timeZone"
+              name="timeZone"
+              required
+              aria-describedby={activity ? 'setup-time-zone-help setup-schedule-return' : 'setup-time-zone-help'}
+              value={form.timeZone}
+              onChange={e => update('timeZone', e.target.value)}
+              className="flex h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-base text-foreground shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {!form.timeZone && <option value="" disabled>Choose a time zone…</option>}
+              {groupedZones.map(section => (
+                <optgroup key={section.group} label={section.group}>
+                  {section.items.map(option => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            <div className="space-y-2 pt-0.5">
+              <button
+                type="button"
+                aria-expanded={zoneSearchOpen}
+                onClick={() => { setZoneSearchOpen(open => !open); setZoneQuery(''); }}
+                className="text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
+              >
+                {zoneSearchOpen ? 'Hide city search' : 'Search by city or abbreviation (e.g. PST, EST, London)'}
+              </button>
+              {zoneSearchOpen && (
+                <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
+                  <Input
+                    type="search"
+                    value={zoneQuery}
+                    onChange={e => setZoneQuery(e.target.value)}
+                    placeholder="Type a city, country, or code (e.g. San Francisco, EST, Tokyo)…"
+                    aria-label="Search time zones"
+                    className="h-10 bg-background text-sm"
+                  />
+                  {zoneQuery.trim() && (
+                    matchingZones.length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5" role="list" aria-label="Matching time zones">
+                        {matchingZones.map(option => (
+                          <button
+                            key={option.value}
+                            type="button"
+                            onClick={() => { update('timeZone', option.value); setZoneQuery(''); setZoneSearchOpen(false); }}
+                            className={`rounded-md border px-2.5 py-1.5 text-left text-xs transition-colors ${
+                              form.timeZone === option.value
+                                ? 'border-primary bg-primary text-primary-foreground'
+                                : 'border-border bg-background text-foreground hover:bg-accent'
+                            }`}
+                          >
+                            {option.label}
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">No matching time zones. Try a nearby major city or UTC offset.</p>
+                    )
+                  )}
+                </div>
+              )}
+            </div>
             <p id="setup-time-zone-help" className="text-sm text-muted-foreground">Schedule times use this zone for everyone. Changing the event date does not move scheduled activities.</p>
           </div>
           {guided ? <details className="border-t pt-4"><summary className="cursor-pointer py-2 text-sm font-medium">Add optional event details</summary><div className="mt-4 space-y-5">{eventOptions}</div></details> : eventOptions}

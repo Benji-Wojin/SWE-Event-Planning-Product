@@ -18,7 +18,7 @@ before(async()=>{
         args.path==='react/jsx-runtime'?'export const jsx=(type,props)=>({type,props}),jsxs=jsx,Fragment="fragment";':
         args.path==='@/lib/guided-tutorial-client'?'export async function observeTutorial(step){globalThis.__setupTutorial.push(step);}':
         args.path==='@/legacy/notifications.cjs'?'export const readReminderPreference=()=>false,writeReminderPreference=()=>true;':
-        'export const Button="button",buttonVariants=()=>"button",Input="input",Label="label",Switch="switch",Card="article",CardContent="div",GuideStage="guide-stage";'
+        'export const Button="button",buttonVariants=()=>"button",Input="input",Label="label",Switch="switch",DatePicker="date-picker",Card="article",CardContent="div",GuideStage="guide-stage";'
       }));
     }}],
   });
